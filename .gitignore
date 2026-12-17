@@ -16,3 +16,4 @@ demo_keys/
 *.key
 experiments/logs/
 spawn.log
+amb-data/

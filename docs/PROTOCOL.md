@@ -76,10 +76,43 @@ No step uses the network, a shared registry or a bridge's opinion.
 | Signing key stolen | The thief can act until the owner notices. A `recover` with the offline key at the fork point undoes the thief's branch on every server that sees it (A7, A8). |
 | Signing key used to sign two conflicting moves | Identity frozen until recovery (A6). The thief can cause this denial of service but cannot win. |
 | Recovery key stolen | Not defended. The recovery key must be kept offline. |
-| A server hides the owner's recovery operation | Detectable once any copy reaches a verifier. Gossiping logs between servers is phase 2 work. |
+| A server hides the owner's recovery operation | It only takes one honest peer: sidecars gossip every valid operation, and verifiers pull from all peers before deciding. |
+
+## The sidecar (phase 2)
+
+Every server runs its own copy of the sidecar (`sidecar.js`, or mount `sidecar/router.js` under `/amb`). There is no central bridge.
+
+| Endpoint | Purpose |
+| --- | --- |
+| `GET /amb/did/:did/log` | Every stored operation for the DID, on all branches, so others can check recoveries and forks. |
+| `GET /amb/did/:did` | The resolved state. |
+| `POST /amb/did/:did/ops` | Submit operations. They authenticate themselves: only operations valid on some branch of the DID are stored, and the rest are ignored. New ones are pushed to peers. |
+| `POST /amb/actors/observe` | Fetch an actor document from its own URL and cache it. Then pull the logs of the DIDs it names. |
+| `POST /amb/verify-move` | Pull the log from peers and both actors' servers, then run `verifyMove` locally using the cached old actor document(s). |
+
+**Storage** (`sidecar/store.js`):
+- Append-only JSON-lines files written through one serialised queue. Nothing expires and no write is skipped.
+- Actor documents are kept as snapshots. The first snapshot is never discarded, so an old server that later strips its statement cannot erase the binding it served earlier.
+
+**Fetch safety:**
+- `https` only.
+- Private and loopback addresses are refused.
+- 3-second timeout, 512 KB cap, no redirects.
+- `AMB_ALLOW_INSECURE=1` lifts these for local testing.
+
+**Tests** (`tests/sidecar/federation.test.js`): four servers on real HTTP, covering:
+- the old server offline
+- a forged move
+- a hostile old server
+- stolen-key recovery spreading by gossip
+- junk submissions
+- concurrent writes surviving a restart
 
 ## Not done yet (later phases)
 
-- **Phase 2:** turn `bridge.js` into a sidecar that stores and gossips logs and serves `verifyMove` locally. Remove `/register` and unsigned `/migrate`, and retire the Redis TTL.
-- **Phase 3:** emit and accept ActivityPub `Move` with `alsoKnownAs`/`movedTo`, and test against a real server in Docker.
+- **Phase 3:** emit and accept ActivityPub `Move` with `alsoKnownAs`/`movedTo`, hook `verify-move` into the inbox, and test against a real server in Docker.
 - **Phase 4:** redo the evaluation.
+- **Known gaps:**
+  - No rate limiting on `/ops`.
+  - DNS-rebinding protection for fetches.
+  - Signed HTTP requests between sidecars. Not needed for integrity, since every operation is self-signed.

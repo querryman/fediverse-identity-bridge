@@ -10,7 +10,9 @@
     "test": "mocha \"tests/**/*.test.js\" --timeout 10000 --exit",
     "test:protocol": "mocha \"tests/protocol/**/*.test.js\"",
     "test:legacy-attacks": "mocha tests/security/legacy_bridge_attacks.test.js --exit",
-    "identity": "node scripts/identity-cli.js"
+    "identity": "node scripts/identity-cli.js",
+    "sidecar": "node sidecar.js",
+    "test:sidecar": "mocha \"tests/sidecar/**/*.test.js\" --exit"
   },
   "keywords": [
     "fediverse",
