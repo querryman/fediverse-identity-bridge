@@ -12,7 +12,8 @@
     "test:legacy-attacks": "mocha tests/security/legacy_bridge_attacks.test.js --exit",
     "identity": "node scripts/identity-cli.js",
     "sidecar": "node sidecar.js",
-    "test:sidecar": "mocha \"tests/sidecar/**/*.test.js\" --exit"
+    "test:sidecar": "mocha \"tests/sidecar/**/*.test.js\" --exit",
+    "proxy": "node proxy/index.js"
   },
   "keywords": [
     "fediverse",

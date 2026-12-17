@@ -19,7 +19,8 @@
 const express = require('express');
 const net = require('net');
 const { Store } = require('./store');
-const { resolveLog, verifyMove, statementsFromActorDocument, DID_PREFIX } = require('../lib/protocol');
+const { resolveLog, verifyMove, statementsFromActorDocument, verifyIdentityStatement, DID_PREFIX } = require('../lib/protocol');
+const { createInstanceActor } = require('./instance-actor');
 
 const VERSION = '2.0.0-draft';
 const MAX_BODY = 512 * 1024;
@@ -41,9 +42,13 @@ function isPrivateHost(hostname) {
  * @param {string[]} [opts.peers]    origins of other sidecars to gossip with
  * @param {boolean} [opts.allowInsecure]  allow http:// and private hosts (tests, local dev only)
  * @param {number} [opts.timeoutMs]
+ * @param {string} [opts.publicOrigin]  this server's public origin (enables signed fetches,
+ *                                      the instance actor and statement registration)
+ * @param {string} [opts.webhook]       URL told about moves verified through /amb/notify-move
  */
-function createSidecar({ dataDir, peers = [], allowInsecure = false, timeoutMs = 3000 }) {
+function createSidecar({ dataDir, peers = [], allowInsecure = false, timeoutMs = 3000, publicOrigin = null, webhook = null }) {
   const store = new Store(dataDir);
+  const instance = publicOrigin ? createInstanceActor({ dataDir, publicOrigin }) : null;
   const router = express.Router();
   router.use(express.json({ limit: MAX_BODY, type: ['application/json', 'application/activity+json'] }));
 
@@ -53,8 +58,10 @@ function createSidecar({ dataDir, peers = [], allowInsecure = false, timeoutMs =
       if (u.protocol !== 'https:') throw new Error('https required');
       if (isPrivateHost(u.hostname)) throw new Error('private address refused');
     }
+    const headers = { Accept: 'application/activity+json, application/ld+json, application/json' };
+    if (instance) Object.assign(headers, instance.signGet(u.href));
     const res = await fetch(u, {
-      headers: { Accept: 'application/activity+json, application/ld+json, application/json' },
+      headers,
       signal: AbortSignal.timeout(timeoutMs),
       redirect: 'error'
     });
@@ -183,7 +190,78 @@ function createSidecar({ dataDir, peers = [], allowInsecure = false, timeoutMs =
     }
   });
 
-  return { router, store, pullLog, pushOps, observeActor, verify };
+  if (instance) {
+    router.get('/actor', (req, res) => res.type('application/activity+json').send(JSON.stringify(instance.document)));
+  }
+
+  /*
+   * POST /amb/actors/statements { statement }
+   * The owner of a LOCAL account registers the FEP-c390 statement the proxy
+   * should add to that account's actor document. Proof of account control
+   * needs no server changes: the user puts their DID in a normal profile
+   * field (or bio) through the server's own UI, and we check it is there.
+   */
+  router.post('/actors/statements', async (req, res) => {
+    const stmt = req.body && req.body.statement;
+    if (!publicOrigin) return res.status(501).json({ error: 'publicOrigin not configured' });
+    if (!stmt || typeof stmt.alsoKnownAs !== 'string' || typeof stmt.subject !== 'string') {
+      return res.status(400).json({ error: 'statement required' });
+    }
+    if (!stmt.alsoKnownAs.startsWith(publicOrigin + '/')) return res.status(400).json({ error: 'not a local actor' });
+    const did = stmt.subject;
+    await pullLog(did, []);
+    const resolved = resolveLog(did, store.getOps(did));
+    if (resolved.status !== 'ok') return res.status(400).json({ error: `identity ${resolved.status}; submit its operations first`, issues: resolved.issues });
+    const v = verifyIdentityStatement(stmt, { did, actor: stmt.alsoKnownAs, resolved });
+    if (!v.valid) return res.status(400).json({ error: v.reason });
+
+    let doc;
+    try { doc = await fetchJson(stmt.alsoKnownAs); } catch (e) { return res.status(502).json({ error: `cannot fetch actor: ${e.message}` }); }
+    if (!profileMentions(doc, did)) {
+      return res.status(403).json({ error: 'account control not shown: add your DID to a profile field or your bio, then retry' });
+    }
+    await store.setStatement(stmt.alsoKnownAs, stmt);
+    res.json({ ok: true, actor: stmt.alsoKnownAs, did });
+  });
+
+  /*
+   * POST /amb/notify-move { did, from, to }
+   * For when the old server is gone and cannot send a Move. The user's
+   * client (or new server) tells followers' servers directly; each checks
+   * the move itself. A verified move is handed to the configured webhook,
+   * because an unmodified server will only act on a Move signed by the old
+   * server.
+   */
+  router.post('/notify-move', async (req, res) => {
+    const { did, from, to } = req.body || {};
+    if (![did, from, to].every(x => typeof x === 'string')) return res.status(400).json({ error: 'did, from, to required' });
+    const result = await verify({ did, from, to });
+    if (result.valid && webhook) {
+      try {
+        await fetch(webhook, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ event: 'verified_move', did, from, to, verifiedAt: new Date().toISOString() }),
+          signal: AbortSignal.timeout(timeoutMs)
+        });
+        result.webhook = 'delivered';
+      } catch (e) {
+        result.webhook = `failed: ${e.message}`;
+      }
+    }
+    res.json(result);
+  });
+
+  return { router, store, pullLog, pushOps, observeActor, verify, instance, fetchJson };
 }
 
-module.exports = { createSidecar, isPrivateHost, VERSION };
+// True if the account's own profile (bio or a profile field) contains the DID.
+// Injected identity statements are deliberately not looked at.
+function profileMentions(doc, did) {
+  const strip = h => String(h || '').replace(/<[^>]*>/g, ' ');
+  if (strip(doc.summary).includes(did)) return true;
+  const att = Array.isArray(doc.attachment) ? doc.attachment : doc.attachment ? [doc.attachment] : [];
+  return att.some(a => a && a.type === 'PropertyValue' && (strip(a.value).includes(did) || strip(a.name).includes(did)));
+}
+
+module.exports = { createSidecar, isPrivateHost, profileMentions, VERSION };

@@ -21,6 +21,8 @@ class Store {
     this.actorsFile = path.join(dir, 'actors.jsonl');
     this.logs = new Map();   // did -> Map<hash, op>
     this.actors = new Map(); // actor id -> [{ doc, fetchedAt }] oldest first
+    this.statementsFile = path.join(dir, 'statements.jsonl');
+    this.statements = new Map(); // local actor id -> Map<did, statement> (latest per DID)
     this.queue = Promise.resolve();
     this._load();
   }
@@ -32,6 +34,23 @@ class Store {
       this.logs.get(did).set(opHash(op), op);
     }
     for (const rec of readLines(this.actorsFile)) this._rememberActor(rec);
+    for (const rec of readLines(this.statementsFile)) this._setStatement(rec.actor, rec.statement);
+  }
+
+  _setStatement(actor, statement) {
+    if (!this.statements.has(actor)) this.statements.set(actor, new Map());
+    this.statements.get(actor).set(statement.subject, statement);
+  }
+
+  /** Identity statement to publish in a LOCAL actor's document (registered by its owner). */
+  async setStatement(actor, statement) {
+    this._setStatement(actor, statement);
+    this._append(this.statementsFile, { actor, statement });
+    await this.flush();
+  }
+
+  statementsFor(actor) {
+    return [...(this.statements.get(actor) || new Map()).values()];
   }
 
   _append(file, record) {
