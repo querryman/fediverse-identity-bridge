@@ -453,8 +453,6 @@ describe('Chain Depth Verification - Integration', () => {
     assert(result.issues.length > 0, 'issue recorded for missing VC');
   });
 });
-// Cleanup: Force exit after all tests complete
-// (Prevents hanging from Redis connections or bridge servers)
-after(() => {
-  process.exit(0);
-});
+// Note: a root-level after() hook here used to call process.exit(0), which
+// ended the run before mocha reported results and always exited 0, hiding
+// failures. `npm test` now passes --exit instead.

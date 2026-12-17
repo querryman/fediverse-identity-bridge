@@ -7,7 +7,10 @@
     "start": "node server.js",
     "start:spawn": "node spawn_nodes.js",
     "bridge": "node bridge.js",
-    "test": "mocha \"tests/**/*.js\" --timeout 10000"
+    "test": "mocha \"tests/**/*.test.js\" --timeout 10000 --exit",
+    "test:protocol": "mocha \"tests/protocol/**/*.test.js\"",
+    "test:legacy-attacks": "mocha tests/security/legacy_bridge_attacks.test.js --exit",
+    "identity": "node scripts/identity-cli.js"
   },
   "keywords": [
     "fediverse",
