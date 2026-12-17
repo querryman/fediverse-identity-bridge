@@ -1,0 +1,7 @@
+depth,latency_ms,valid
+1,523,true
+2,430,true
+4,337,true
+8,396,true
+16,490,true
+32,426,true

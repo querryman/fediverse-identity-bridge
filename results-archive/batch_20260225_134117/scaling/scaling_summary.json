@@ -1,0 +1,10 @@
+{
+  "requests": 1000,
+  "concurrency": 20,
+  "throughput_rps": "31.13",
+  "success_rate": "100.0%",
+  "avg_latency_ms": 445.116,
+  "p95_latency_ms": 595,
+  "p99_latency_ms": 702,
+  "max_bridge_ram_mb": 53
+}

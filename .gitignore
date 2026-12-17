@@ -12,3 +12,7 @@ experiments/bench_chain_depth_results.csv
 bench_chain_depth.csv
 bridge_output.txt
 bridge_error.txt
+demo_keys/
+*.key
+experiments/logs/
+spawn.log

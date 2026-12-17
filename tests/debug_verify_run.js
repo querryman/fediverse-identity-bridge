@@ -30,7 +30,7 @@
   console.log('VC created, posting to bridge /verify...');
   const port = srv.address().port;
 
-  const r = await fetch(`http://localhost:${port}/verify`, {
+  const r = await fetch(`http://127.0.0.1:${port}/verify`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ vc })

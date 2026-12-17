@@ -1,55 +1,73 @@
-Write-Host "=== Running ALL Experiments ==="
+# run_all_experiments.ps1
+# Complete automation suite for Identity Bridge Research Objectives
+Write-Host "=== [START] Identity Bridge: Full Research Suite ===" -ForegroundColor White -BackgroundColor Blue
 
+# 1. Environment Setup
 $root = Split-Path -Parent $MyInvocation.MyCommand.Definition
 Set-Location $root
 
-# Global archive root
+# Ensure the archive directory exists to prevent data loss
 $archiveRoot = Join-Path $root "../archive"
 if (!(Test-Path $archiveRoot)) {
     New-Item -ItemType Directory -Path $archiveRoot | Out-Null
+    Write-Host "Created Archive Root at: $archiveRoot" -ForegroundColor Gray
 }
 
 $timestamp = Get-Date -Format "yyyyMMdd_HHmmss"
-$batch = Join-Path $archiveRoot "batch_$timestamp"
-New-Item -ItemType Directory -Path $batch | Out-Null
+$batchFolder = Join-Path $archiveRoot "batch_$timestamp"
+New-Item -ItemType Directory -Path $batchFolder | Out-Null
 
-# Results directory (per experiment)
 $resultsRoot = Join-Path $root "results"
 
 # ---------------------------------------------------------
-# Run Scaling
+# EXPERIMENT 1: SCALING (Objective 3: Scalability)
 # ---------------------------------------------------------
-Write-Host "`n→ Running Scaling Experiment..." -ForegroundColor Cyan
-powershell -ExecutionPolicy Bypass -File .\run_experiment.ps1
+Write-Host "`n[1/3] Running Scaling Experiment..." -ForegroundColor Cyan
+# This script measures verification latency under high request volume
+powershell -ExecutionPolicy Bypass -File .\run_experiment.ps1 -Requests 1000 -Concurrency 20
 
-$latest = Get-ChildItem -Directory $resultsRoot |
+# Identify and move the latest scaling result to the batch archive
+$latestScaling = Get-ChildItem -Directory $resultsRoot | 
     Sort-Object LastWriteTime -Descending | Select-Object -First 1
-Copy-Item -Recurse -Force $latest.FullName (Join-Path $batch "scaling")
+if ($latestScaling) {
+    Copy-Item -Recurse -Force $latestScaling.FullName (Join-Path $batchFolder "scaling")
+    Write-Host "Scaling results archived." -ForegroundColor Gray
+}
 
 # ---------------------------------------------------------
-# Run Federation
+# EXPERIMENT 2: FEDERATION (Objective 1: Identity Verification)
 # ---------------------------------------------------------
-Write-Host "`n→ Running Federation Experiment..." -ForegroundColor Cyan
+Write-Host "`n[2/3] Running Federation Experiment..." -ForegroundColor Cyan
+# This triggers circular migration tests across multiple spawned nodes
 powershell -ExecutionPolicy Bypass -File .\run_multi.ps1
 
-$latest = Get-ChildItem -Directory $resultsRoot |
+# Archive the federation-specific output folder
+$latestFed = Get-ChildItem -Directory $resultsRoot | 
     Sort-Object LastWriteTime -Descending | Select-Object -First 1
-Copy-Item -Recurse -Force $latest.FullName (Join-Path $batch "federation")
+if ($latestFed -and $latestFed.Name -like "sweep_*") {
+    Copy-Item -Recurse -Force $latestFed.FullName (Join-Path $batchFolder "federation")
+    Write-Host "Federation results archived." -ForegroundColor Gray
+}
 
 # ---------------------------------------------------------
-# Run Chain Benchmark
+# EXPERIMENT 3: CHAIN DEPTH (Objective 2: Prototype Evaluation)
 # ---------------------------------------------------------
-Write-Host "`n→ Running Chain Benchmark..." -ForegroundColor Cyan
+Write-Host "`n[3/3] Running Chain Depth Benchmark..." -ForegroundColor Cyan
+# This measures latency as a function of identity migration history length
 powershell -ExecutionPolicy Bypass -File .\run_chain_benchmark.ps1
 
-$latest = Get-ChildItem -Directory $resultsRoot |
+$latestChain = Get-ChildItem -Directory $resultsRoot | 
     Sort-Object LastWriteTime -Descending | Select-Object -First 1
-Copy-Item -Recurse -Force $latest.FullName (Join-Path $batch "chain")
+if ($latestChain -and $latestChain.Name -like "chain_*") {
+    Copy-Item -Recurse -Force $latestChain.FullName (Join-Path $batchFolder "chain")
+    Write-Host "Chain benchmark results archived." -ForegroundColor Gray
+}
 
 # ---------------------------------------------------------
-# Done
+# COMPLETION
 # ---------------------------------------------------------
-Write-Host "`n=== ALL EXPERIMENTS COMPLETE ==="
-Write-Host "Batch archived at: $batch"
+Write-Host "`n=== [COMPLETE] ALL RESEARCH EXPERIMENTS FINISHED ===" -ForegroundColor Green
+Write-Host "Consolidated Batch Results: $batchFolder" -ForegroundColor Yellow
 
-Invoke-Item $batch
+# Automatically open the batch folder for analysis
+Invoke-Item $batchFolder

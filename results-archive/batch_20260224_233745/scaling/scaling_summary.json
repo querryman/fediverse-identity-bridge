@@ -1,0 +1,8 @@
+{
+  "requests": 1000,
+  "concurrency": 20,
+  "avg_latency_ms": 324.395,
+  "p95_latency_ms": 361,
+  "p99_latency_ms": 3249,
+  "max_bridge_ram_mb": 62
+}

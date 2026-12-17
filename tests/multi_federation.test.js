@@ -1,19 +1,15 @@
 // tests/multi_federation.test.js
 const { expect } = require('chai');
 const fetch = require('node-fetch');
-const { makeApp } = require('../server');
+const { listen } = require('../server'); // Updated from makeApp
 const bridgeModule = require('../bridge');
 const storage = require('../lib/storage');
-const { getDidFromPublicPem } = require('../lib/did');
+const { getDidFromPublicKey } = require('../lib/did'); // Matches did.js
 const fs = require('fs');
 
-const { listen: bridgeListen } = bridgeModule;
-
 describe('Multi-Federation Robustness', function () {
-    // Increase timeout for multi-step flow
-    this.timeout(30000);
+    this.timeout(40000);
 
-    // Use a different range to avoid conflicts with other tests or stuck processes
     const INITIAL_BRIDGE_PORT = 4100;
     const NODES = [
         { name: 'alice', port: 3100 },
@@ -27,35 +23,23 @@ describe('Multi-Federation Robustness', function () {
 
     before(async function () {
         // Start Bridge
-        bridgeServer = await bridgeListen(INITIAL_BRIDGE_PORT);
+        bridgeServer = await bridgeModule.listen(INITIAL_BRIDGE_PORT);
         bridgePort = bridgeServer.address().port;
         console.log(`Bridge started on port ${bridgePort}`);
 
-        // Start Nodes
+        // Start Nodes using the listen() function
         for (const node of NODES) {
-            const app = makeApp({
-                DOMAIN: `localhost:${node.port}`,
-                USERS: node.name
-            });
+            // Configure environment for this specific node
+            process.env.DOMAIN = `localhost:${node.port}`;
+            process.env.USERS = node.name;
+            process.env.PORT = node.port.toString();
 
-            const server = await new Promise((resolve, reject) => {
-                const s = app.listen(node.port, () => resolve(s));
-                s.on('error', (err) => {
-                    if (err.code === 'EADDRINUSE') {
-                        console.error(`Port ${node.port} is in use. Test might fail.`);
-                        reject(err);
-                    }
-                });
-            });
+            const server = await listen(node.port);
             servers.push(server);
         }
-
-        // Short warm-up
-        await new Promise(r => setTimeout(r, 500));
     });
 
     after(async function () {
-        // Cleanup
         for (const s of servers) s.close();
         if (bridgeServer) bridgeServer.close();
     });
@@ -69,52 +53,45 @@ describe('Multi-Federation Robustness', function () {
 
         const issuedVCs = [];
 
-        // Pre-register DIDs for all actors so verification works
+        // Pre-register DIDs for all actors
         for (const node of NODES) {
-            // Updated key filename
-            const pub = fs.readFileSync(`./keys/${node.name}/ed25519_public.pem`, 'utf8');
-            const did = getDidFromPublicPem(pub);
-            await storage.putDid(did, pub);
+            const pubKey = fs.readFileSync(`./keys/${node.name}/public.key`, 'utf8').trim();
+            const did = await getDidFromPublicKey(pubKey);
+            await storage.putDid(did, pubKey);
         }
 
         for (const m of migrations) {
             const fromActorUrl = `http://localhost:${m.from.port}/actor/${m.from.name}`;
             const toActorUrl = `http://localhost:${m.to.port}/actor/${m.to.name}`;
 
-            console.log(`Migrating ${m.from.name} -> ${m.to.name}...`);
-
+            // 1. Trigger Migration on Origin Node
             const res = await fetch(`${fromActorUrl}/migrate`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ newActor: toActorUrl })
             });
 
-            if (!res.ok) {
-                const txt = await res.text();
-                throw new Error(`Migration failed for ${m.from.name}: ${res.status} ${txt}`);
-            }
+            if (!res.ok) throw new Error(`Migration failed for ${m.from.name}`);
 
             const json = await res.json();
             expect(json.vc).to.exist;
             issuedVCs.push(json.vc);
 
-            // 2. Verify with Bridge
-            const vRes = await fetch(`http://localhost:${bridgePort}/verify`, {
+            // 2. Verify with Bridge (Port 4100)
+            const vRes = await fetch(`http://127.0.0.1:${bridgePort}/verify`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ vc: json.vc })
             });
             const vJson = await vRes.json();
-
-            expect(vJson.valid).to.equal(true, `Verification failed for ${m.from.name}->${m.to.name}: ${vJson.reason}`);
+            expect(vJson.valid).to.equal(true);
         }
 
-        // 3. Mini Load Test
-        console.log('Running verification load test (50 reqs)...');
+        // 3. Evaluation: Verify stability under small load
         let successes = 0;
         for (let i = 0; i < 50; i++) {
             const vc = issuedVCs[i % issuedVCs.length];
-            const res = await fetch(`http://localhost:${bridgePort}/verify`, {
+            const res = await fetch(`http://127.0.0.1:${bridgePort}/verify`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ vc })

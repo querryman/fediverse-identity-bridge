@@ -9,7 +9,7 @@ const fs = require("fs");
 const fetch = require("node-fetch");
 
 const ITERATIONS = parseInt(process.argv[2] || "100");
-const BRIDGE = "http://localhost:4000/verify";
+const BRIDGE = "http://127.0.0.1:4000/verify";
 
 const CSV = "bench_verify_results.csv";
 fs.writeFileSync(CSV, "idx,ok,status,ms\n");

@@ -1,0 +1,11 @@
+{
+  "depths": [
+    1,
+    2,
+    4,
+    8,
+    16,
+    32
+  ],
+  "note": "Benchmarked using a persistent bridge instance to isolate logic latency from process startup overhead."
+}

@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Identity Bridge Research Prototype</title>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: #f4f7f6; padding: 20px; }
+        .grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 20px; }
+        .card { background: white; padding: 20px; border-radius: 12px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
+        .bridge-card { border: 2px solid #007bff; background: #ebf5ff; }
+        h3 { margin-top: 0; color: #333; border-bottom: 1px solid #eee; padding-bottom: 10px; }
+        .status { padding: 8px; border-radius: 4px; font-weight: bold; text-align: center; margin: 10px 0; }
+        .pending { background: #ffeeba; color: #856404; }
+        .success { background: #d4edda; color: #155724; }
+        pre { background: #272822; color: #f8f8f2; padding: 10px; border-radius: 5px; font-size: 11px; overflow-x: auto; max-height: 200px; }
+        button { width: 100%; padding: 10px; background: #007bff; color: white; border: none; border-radius: 5px; cursor: pointer; transition: 0.3s; margin-bottom: 10px; }
+        button:hover { background: #0056b3; }
+        button:disabled { background: #ccc; cursor: not-allowed; }
+        .lineage-path { margin-top: 20px; padding: 15px; background: white; border-radius: 12px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
+        .node-box { padding: 10px; border: 1px solid #007bff; border-radius: 5px; background: white; font-size: 0.9em; }
+    </style>
+</head>
+<body>
+
+    <h1>Identity Bridge Migration Visualizer</h1>
+    
+    <div class="grid">
+        <div class="card">
+            <h3>Origin Node (3000)</h3>
+            <p><strong>Actor:</strong> alice@localhost:3000</p>
+            <button onclick="generateVC()">Step 1: Sign Migration VC</button>
+            <div id="vc-output"></div>
+        </div>
+
+        <div class="card bridge-card">
+            <h3>Identity Bridge (4000)</h3>
+            <div id="bridge-status" class="status pending">Waiting for Data...</div>
+            <p><small>Verifying Ed25519 Signatures & FEP-c390 Compliance</small></p>
+            <div id="bridge-logs">
+                <button onclick="checkBridgeStorage()">View Bridge Registry</button>
+            </div>
+        </div>
+
+        <div class="card">
+            <h3>Target Node (3001)</h3>
+            <p><strong>Actor:</strong> alice_new@localhost:3001</p>
+            <button id="move-btn" disabled onclick="executeMove()">Step 2: Execute Move Activity</button>
+            <button id="state-btn" onclick="viewServerState()">Refresh Server State</button>
+            <div id="move-status"></div>
+            <div id="state-output"></div>
+        </div>
+    </div>
+
+    <!-- <div class="lineage-path">
+        <h3>Objective 3: Migration Lineage (Account History)</h3>
+        <div id="lineage-viz" style="display:flex; align-items:center; gap:10px; flex-wrap: wrap;">
+            <span style="color:#666; font-style: italic;">Perform migration to see cryptographic chain...</span>
+        </div>
+    </div> -->
+
+    <script>
+        let currentVC = null;
+
+        // STEP 1: Origin Server signs the identity proof
+        async function generateVC() {
+            try {
+                const res = await fetch('http://localhost:3000/actor/alice/migrate', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({ newActor: 'http://localhost:3001/actor/alice_new' })
+                });
+                const data = await res.json();
+                currentVC = data.vc;
+                
+                document.getElementById('vc-output').innerHTML = `<h4>Signed Proof:</h4><pre>${JSON.stringify(currentVC, null, 2)}</pre>`;
+                document.getElementById('move-btn').disabled = false;
+                updateBridgeStatus("VC Created & Signed", "pending");
+            } catch (e) { 
+                console.error(e);
+                alert("Server 3000 unreachable. Ensure node is running on port 3000."); 
+            }
+        }
+
+        // STEP 2: Target Server receives Move and asks Bridge to verify
+        async function executeMove() {
+            try {
+                updateBridgeStatus("Bridge Verifying Cryptography...", "pending");
+                
+                const res = await fetch('http://localhost:3001/actor/alice_new/inbox', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        type: "Move",
+                        actor: "http://localhost:3000/actor/alice",
+                        object: currentVC 
+                    })
+                });
+
+                if (res.ok) {
+                    updateBridgeStatus("✅ Ed25519 Verified", "success");
+                    document.getElementById('move-status').innerHTML = "<div class='status success'>Move Accepted!</div>";
+                    visualizeLineage();
+                    viewServerState();
+                } else {
+                    const err = await res.json();
+                    updateBridgeStatus("❌ Verification Failed: " + (err.reason || "Unknown"), "pending");
+                }
+            } catch (e) { 
+                console.error(e);
+                updateBridgeStatus("❌ Network Error", "pending");
+            }
+        }
+
+        // OBJECTIVE 3: Show the verifiable chain using Bridge lineage logic
+        async function visualizeLineage() {
+            try {
+                // We track lineage starting from the original actor
+                const res = await fetch('http://localhost:4000/lineage/actor?url=http://localhost:3000/actor/alice');
+                const data = await res.json();
+                
+                if (!data.chain || data.chain.length === 0) return;
+
+                const html = data.chain.map((link, i) => `
+                    <div class="node-box">
+                        <strong>Step ${i+1}</strong><br>
+                        <small>From: ${link.oldActor.split('/').pop()}</small><br>
+                        <small>To: ${link.newActor.split('/').pop()}</small>
+                    </div>
+                `).join(" <b style='color:#007bff'>➔</b> ");
+                
+                document.getElementById('lineage-viz').innerHTML = html + ` <b style='color:#007bff'>➔</b> <div class="node-box" style="border-color:green"><strong>Current</strong><br><small>${data.end.split('/').pop()}</small></div>`;
+            } catch (e) {
+                console.error("Lineage fetch failed", e);
+            }
+        }
+
+        // VISUALIZE SERVER STATE: Show stored credentials in Node 3001
+        async function viewServerState() {
+            try {
+                const res = await fetch('http://localhost:3001/actor/alice_new/credentials');
+                const data = await res.json();
+                document.getElementById('state-output').innerHTML = `<h4>Stored Credentials:</h4><pre>${JSON.stringify(data, null, 2)}</pre>`;
+            } catch (e) { console.error(e); }
+        }
+
+        // VISUALIZE BRIDGE STORAGE: Show DIDs registered in the Bridge
+        async function checkBridgeStorage() {
+            try {
+                // Attempt to resolve a DID to show bridge memory
+                if (!currentVC) { alert("Generate a VC first to populate Bridge storage."); return; }
+                const res = await fetch(`http://localhost:4000/resolve/${currentVC.issuer}`);
+                const data = await res.json();
+                alert(`Bridge Registry Match Found!\nIssuer: ${data.did}\nPublic Key Cached: Yes`);
+            } catch (e) { alert("Bridge registry check failed."); }
+        }
+
+        function updateBridgeStatus(text, className) {
+            const b = document.getElementById('bridge-status');
+            b.innerText = text;
+            b.className = "status " + className;
+        }
+    </script>
+</body>
+</html>
