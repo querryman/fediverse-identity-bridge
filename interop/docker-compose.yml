@@ -1,0 +1,134 @@
+# interop/docker-compose.yml — three unmodified GoToSocial servers, each
+# behind the drop-in amb proxy. The proxy owns the public hostname (a.test,
+# b.test, f.test); GoToSocial itself is unchanged and only configured as it
+# would be behind any reverse proxy.
+#
+#   sudo docker compose -f interop/docker-compose.yml up -d
+#   sudo docker compose -f interop/docker-compose.yml run --rm --name amb-runner runner
+#
+services:
+  gts-a:
+    image: docker.io/superseriousbusiness/gotosocial:0.22.6
+    environment:
+      GTS_HOST: a.test
+      GTS_PROTOCOL: http
+      GTS_PORT: "8080"
+      GTS_DB_TYPE: sqlite
+      GTS_DB_ADDRESS: /gotosocial/storage/sqlite.db
+      GTS_LETSENCRYPT_ENABLED: "false"
+      GTS_HTTP_CLIENT_INSECURE_OUTGOING: "true"
+      GTS_HTTP_CLIENT_ALLOW_IPS: "172.16.0.0/12,10.0.0.0/8,192.168.0.0/16"
+      GTS_TRUSTED_PROXIES: "172.16.0.0/12,10.0.0.0/8,192.168.0.0/16"
+      GTS_ACCOUNTS_REGISTRATION_OPEN: "false"
+      GTS_ADVANCED_RATE_LIMIT_REQUESTS: "0"
+      GTS_LOG_LEVEL: info
+    tmpfs:
+      - /gotosocial/storage:uid=1000,gid=1000
+    networks: [fedi]
+
+  proxy-a:
+    image: docker.io/library/node:22-alpine
+    working_dir: /app
+    command: ["node", "proxy/index.js"]
+    volumes: ["..:/app:ro"]
+    environment:
+      AMB_UPSTREAM: http://gts-a:8080
+      AMB_PUBLIC_ORIGIN: http://a.test
+      AMB_PORT: "80"
+      AMB_DATA_DIR: /tmp/amb
+      AMB_PEERS: http://b.test,http://f.test
+      AMB_ALLOW_INSECURE: "1"
+      AMB_WEBHOOK: http://amb-runner:9000/hook
+    depends_on: [gts-a]
+    networks:
+      fedi:
+        aliases: [a.test]
+
+  gts-b:
+    image: docker.io/superseriousbusiness/gotosocial:0.22.6
+    environment:
+      GTS_HOST: b.test
+      GTS_PROTOCOL: http
+      GTS_PORT: "8080"
+      GTS_DB_TYPE: sqlite
+      GTS_DB_ADDRESS: /gotosocial/storage/sqlite.db
+      GTS_LETSENCRYPT_ENABLED: "false"
+      GTS_HTTP_CLIENT_INSECURE_OUTGOING: "true"
+      GTS_HTTP_CLIENT_ALLOW_IPS: "172.16.0.0/12,10.0.0.0/8,192.168.0.0/16"
+      GTS_TRUSTED_PROXIES: "172.16.0.0/12,10.0.0.0/8,192.168.0.0/16"
+      GTS_ACCOUNTS_REGISTRATION_OPEN: "false"
+      GTS_ADVANCED_RATE_LIMIT_REQUESTS: "0"
+      GTS_LOG_LEVEL: info
+    tmpfs:
+      - /gotosocial/storage:uid=1000,gid=1000
+    networks: [fedi]
+
+  proxy-b:
+    image: docker.io/library/node:22-alpine
+    working_dir: /app
+    command: ["node", "proxy/index.js"]
+    volumes: ["..:/app:ro"]
+    environment:
+      AMB_UPSTREAM: http://gts-b:8080
+      AMB_PUBLIC_ORIGIN: http://b.test
+      AMB_PORT: "80"
+      AMB_DATA_DIR: /tmp/amb
+      AMB_PEERS: http://a.test,http://f.test
+      AMB_ALLOW_INSECURE: "1"
+      AMB_WEBHOOK: http://amb-runner:9000/hook
+    depends_on: [gts-b]
+    networks:
+      fedi:
+        aliases: [b.test]
+
+  gts-f:
+    image: docker.io/superseriousbusiness/gotosocial:0.22.6
+    environment:
+      GTS_HOST: f.test
+      GTS_PROTOCOL: http
+      GTS_PORT: "8080"
+      GTS_DB_TYPE: sqlite
+      GTS_DB_ADDRESS: /gotosocial/storage/sqlite.db
+      GTS_LETSENCRYPT_ENABLED: "false"
+      GTS_HTTP_CLIENT_INSECURE_OUTGOING: "true"
+      GTS_HTTP_CLIENT_ALLOW_IPS: "172.16.0.0/12,10.0.0.0/8,192.168.0.0/16"
+      GTS_TRUSTED_PROXIES: "172.16.0.0/12,10.0.0.0/8,192.168.0.0/16"
+      GTS_ACCOUNTS_REGISTRATION_OPEN: "false"
+      GTS_ADVANCED_RATE_LIMIT_REQUESTS: "0"
+      GTS_LOG_LEVEL: info
+    tmpfs:
+      - /gotosocial/storage:uid=1000,gid=1000
+    networks: [fedi]
+
+  proxy-f:
+    image: docker.io/library/node:22-alpine
+    working_dir: /app
+    command: ["node", "proxy/index.js"]
+    volumes: ["..:/app:ro"]
+    environment:
+      AMB_UPSTREAM: http://gts-f:8080
+      AMB_PUBLIC_ORIGIN: http://f.test
+      AMB_PORT: "80"
+      AMB_DATA_DIR: /tmp/amb
+      AMB_PEERS: http://a.test,http://b.test
+      AMB_ALLOW_INSECURE: "1"
+      AMB_WEBHOOK: http://amb-runner:9000/hook
+    depends_on: [gts-f]
+    networks:
+      fedi:
+        aliases: [f.test]
+
+  runner:
+    image: docker.io/library/node:22-alpine
+    working_dir: /app
+    command: ["node", "interop/run-gts.js"]
+    volumes: ["..:/app:ro", "/var/run/docker.sock:/var/run/docker.sock"]
+    environment:
+      COMPOSE_PROJECT: interop
+    networks:
+      fedi:
+        aliases: [runner]
+    profiles: [runner]
+
+networks:
+  fedi: {}

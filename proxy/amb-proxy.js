@@ -44,7 +44,32 @@ function createAmbProxy(opts) {
   const { upstream, publicOrigin, enforceMoves = true } = opts;
   const up = new URL(upstream);
   const client = up.protocol === 'https:' ? https : http;
-  const sidecar = createSidecar({ ...opts, publicOrigin });
+  // Account control through the server's own Mastodon-compatible client API,
+  // called directly on the upstream (no public round trip, no signed fetch).
+  function verifyLocalAccount(actorUrl, accessToken) {
+    return new Promise(resolve => {
+      const r = client.request({
+        protocol: up.protocol, hostname: up.hostname, port: up.port, method: 'GET',
+        path: '/api/v1/accounts/verify_credentials',
+        headers: { Host: new URL(publicOrigin).host, Authorization: `Bearer ${accessToken}`, Accept: 'application/json', 'User-Agent': 'amb-sidecar/2 (+account-migration-bridge)' }
+      }, res => {
+        let b = ''; res.on('data', c => (b += c));
+        res.on('end', () => {
+          if (res.statusCode !== 200) return resolve(false);
+          try {
+            const me = JSON.parse(b);
+            const last = decodeURIComponent(new URL(actorUrl).pathname.split('/').filter(Boolean).pop() || '');
+            resolve(me.url === actorUrl || (typeof me.username === 'string' && me.username === last));
+          } catch { resolve(false); }
+        });
+      });
+      r.on('error', () => resolve(false));
+      r.setTimeout(3000, () => { r.destroy(); resolve(false); });
+      r.end();
+    });
+  }
+
+  const sidecar = createSidecar({ ...opts, publicOrigin, verifyLocalAccount });
   const ambApp = express();
   ambApp.use('/amb', sidecar.router);
 
@@ -123,8 +148,25 @@ function createAmbProxy(opts) {
     return Buffer.from(JSON.stringify(doc), 'utf8');
   }
 
+  // WebFinger for the sidecar's own instance actor; everything else goes to the server.
+  function instanceWebfinger(req, res) {
+    if (req.method !== 'GET' || !req.url.startsWith('/.well-known/webfinger')) return false;
+    const resource = new URL(req.url, publicOrigin).searchParams.get('resource') || '';
+    const host = new URL(publicOrigin).host;
+    const inst = sidecar.instance;
+    if (!inst || (resource !== `acct:amb-sidecar@${host}` && resource !== inst.id)) return false;
+    res.writeHead(200, { 'Content-Type': 'application/jrd+json' });
+    res.end(JSON.stringify({
+      subject: `acct:amb-sidecar@${host}`,
+      aliases: [inst.id],
+      links: [{ rel: 'self', type: 'application/activity+json', href: inst.id }]
+    }));
+    return true;
+  }
+
   async function handler(req, res) {
     if (req.url === '/amb' || req.url.startsWith('/amb/') || req.url.startsWith('/amb?')) return ambApp(req, res);
+    if (instanceWebfinger(req, res)) return;
 
     let body = Buffer.alloc(0);
     const headers = { ...req.headers };

@@ -108,9 +108,51 @@ Every server runs its own copy of the sidecar (`sidecar.js`, or mount `sidecar/r
 - junk submissions
 - concurrent writes surviving a restart
 
+## Drop-in proxy (phase 3)
+
+The goal is that an existing ActivityPub server adds the bridge **without code changes**. `proxy/index.js` is a reverse proxy that sits in front of the server (where nginx or Caddy would otherwise point) and embeds the sidecar under `/amb`.
+
+```
+AMB_UPSTREAM=http://127.0.0.1:8080 \
+AMB_PUBLIC_ORIGIN=https://social.example \
+AMB_PEERS=https://other.example/amb \
+npm run proxy
+```
+
+What it does:
+- **Actor documents:** GET requests with an ActivityPub `Accept` header pass through, and the user's `VerifiableIdentityStatement` (FEP-c390) is added to the actor's `attachment`.
+- **Inbox traffic:** the sender's actor is cached in the background (at most once an hour per actor), so bindings are recorded before any move happens.
+- **Incoming `Move`:** checked with `verifyMove`. If the old actor has a DID and the log does not support the move, the proxy answers `403 move_not_authorised_by_identity` and the server never sees it. Actors with no DID pass through unchanged (`x-amb-move: no-did`), so nothing breaks for people who don't use the bridge.
+- **Everything else** is forwarded byte for byte with the original `Host` header, so HTTP signatures still verify.
+- **Instance actor:** answers WebFinger for `acct:amb-sidecar@host` itself and signs its fetches, so it works with servers that require authorized fetch.
+
+**How a user attaches their statement**, with no server changes:
+1. Their own access token: the proxy checks it against the server's Mastodon-compatible `/api/v1/accounts/verify_credentials`.
+2. Or they put their DID in a profile field or the bio, and the proxy checks the public actor document.
+
+**Old server offline:** a `Move` must be signed by the old server, so an unmodified server cannot apply a move when that server is gone. In that case `POST /amb/notify-move` verifies the move from the DID log and the cached snapshots, then calls `AMB_WEBHOOK`. A server (or a small adapter) can use that to re-follow.
+
+### Real-server test (GoToSocial 0.22.6)
+
+`interop/docker-compose.yml` starts three unmodified GoToSocial servers, each behind the proxy. `interop/run-gts.js` runs the scenarios:
+
+```
+sudo docker compose -f interop/docker-compose.yml up -d
+sudo docker compose -f interop/docker-compose.yml run --rm --name amb-runner runner
+```
+
+| Scenario | Result |
+| --- | --- |
+| S1: statement injected into the real actor document; signed fetch accepted | pass |
+| S2: f.test caches carol's binding from ordinary traffic | pass |
+| S3: a hostile `Move` of a DID-bound account is blocked (GTS-A logs 403; followers stay) | pass |
+| S4: control: an account with no DID moves normally | pass |
+| S5: a legitimate move alice@a → alice@b is applied by unmodified GTS | pass |
+| S6: a.test stopped; `notify-move` verifies and the webhook fires | pass (no automatic re-follow, see above) |
+
 ## Not done yet (later phases)
 
-- **Phase 3:** emit and accept ActivityPub `Move` with `alsoKnownAs`/`movedTo`, hook `verify-move` into the inbox, and test against a real server in Docker.
+- **Phase 3 follow-up:** an optional adapter that re-follows on the webhook when the old server is offline.
 - **Phase 4:** redo the evaluation.
 - **Known gaps:**
   - No rate limiting on `/ops`.

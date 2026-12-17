@@ -46,7 +46,7 @@ function isPrivateHost(hostname) {
  *                                      the instance actor and statement registration)
  * @param {string} [opts.webhook]       URL told about moves verified through /amb/notify-move
  */
-function createSidecar({ dataDir, peers = [], allowInsecure = false, timeoutMs = 3000, publicOrigin = null, webhook = null }) {
+function createSidecar({ dataDir, peers = [], allowInsecure = false, timeoutMs = 3000, publicOrigin = null, webhook = null, verifyLocalAccount = null }) {
   const store = new Store(dataDir);
   const instance = publicOrigin ? createInstanceActor({ dataDir, publicOrigin }) : null;
   const router = express.Router();
@@ -58,7 +58,7 @@ function createSidecar({ dataDir, peers = [], allowInsecure = false, timeoutMs =
       if (u.protocol !== 'https:') throw new Error('https required');
       if (isPrivateHost(u.hostname)) throw new Error('private address refused');
     }
-    const headers = { Accept: 'application/activity+json, application/ld+json, application/json' };
+    const headers = { Accept: 'application/activity+json, application/ld+json, application/json', 'User-Agent': 'amb-sidecar/2 (+account-migration-bridge)' };
     if (instance) Object.assign(headers, instance.signGet(u.href));
     const res = await fetch(u, {
       headers,
@@ -169,6 +169,13 @@ function createSidecar({ dataDir, peers = [], allowInsecure = false, timeoutMs =
     }
   });
 
+  // What this server has cached about a remote actor (for operators and tests).
+  router.get('/actors/cached', (req, res) => {
+    const snaps = store.actorSnapshots(String(req.query.id || ''));
+    const dids = [...new Set(snaps.flatMap(d => statementsFromActorDocument(d).map(s => s.subject)))];
+    res.json({ id: req.query.id, snapshots: snaps.length, dids });
+  });
+
   router.post('/actors/observe', async (req, res) => {
     const id = req.body && req.body.id;
     if (typeof id !== 'string') return res.status(400).json({ error: 'id required' });
@@ -195,14 +202,18 @@ function createSidecar({ dataDir, peers = [], allowInsecure = false, timeoutMs =
   }
 
   /*
-   * POST /amb/actors/statements { statement }
+   * POST /amb/actors/statements { statement, accessToken? }
    * The owner of a LOCAL account registers the FEP-c390 statement the proxy
-   * should add to that account's actor document. Proof of account control
-   * needs no server changes: the user puts their DID in a normal profile
-   * field (or bio) through the server's own UI, and we check it is there.
+   * should add to that account's actor document. Two ways to show account
+   * control, neither needing server changes:
+   *   - accessToken: a token for the account from the server's own client API
+   *     (Mastodon-compatible verify_credentials); works with authorized fetch
+   *   - otherwise: the DID must appear in a profile field or the bio of the
+   *     actor document as served publicly
    */
   router.post('/actors/statements', async (req, res) => {
     const stmt = req.body && req.body.statement;
+    const accessToken = req.body && req.body.accessToken;
     if (!publicOrigin) return res.status(501).json({ error: 'publicOrigin not configured' });
     if (!stmt || typeof stmt.alsoKnownAs !== 'string' || typeof stmt.subject !== 'string') {
       return res.status(400).json({ error: 'statement required' });
@@ -215,10 +226,14 @@ function createSidecar({ dataDir, peers = [], allowInsecure = false, timeoutMs =
     const v = verifyIdentityStatement(stmt, { did, actor: stmt.alsoKnownAs, resolved });
     if (!v.valid) return res.status(400).json({ error: v.reason });
 
-    let doc;
-    try { doc = await fetchJson(stmt.alsoKnownAs); } catch (e) { return res.status(502).json({ error: `cannot fetch actor: ${e.message}` }); }
-    if (!profileMentions(doc, did)) {
-      return res.status(403).json({ error: 'account control not shown: add your DID to a profile field or your bio, then retry' });
+    let controlled = false;
+    if (typeof accessToken === 'string' && verifyLocalAccount) {
+      controlled = await verifyLocalAccount(stmt.alsoKnownAs, accessToken).catch(() => false);
+    } else {
+      try { controlled = profileMentions(await fetchJson(stmt.alsoKnownAs), did); } catch { controlled = false; }
+    }
+    if (!controlled) {
+      return res.status(403).json({ error: 'account control not shown: send an access token for the account, or add your DID to a profile field or bio' });
     }
     await store.setStatement(stmt.alsoKnownAs, stmt);
     res.json({ ok: true, actor: stmt.alsoKnownAs, did });
