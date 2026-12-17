@@ -248,4 +248,5 @@ async function main() {
   process.exit(failed.length ? 1 : 0);
 }
 
-main().catch(e => { console.error('ERROR', e.stack || e.message); process.exit(2); });
+module.exports = { createAccount, login, api, req, jsonOrThrow, resolveRemote, follows, waitUntil, setDidField, publishIdentity, gtsMove, dockerApi, sleep, PASSWORD };
+if (require.main === module) main().catch(e => { console.error('ERROR', e.stack || e.message); process.exit(2); });

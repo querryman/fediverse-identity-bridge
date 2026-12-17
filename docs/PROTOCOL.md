@@ -153,7 +153,7 @@ sudo docker compose -f interop/docker-compose.yml run --rm --name amb-runner run
 ## Not done yet (later phases)
 
 - **Phase 3 follow-up:** an optional adapter that re-follows on the webhook when the old server is offline.
-- **Phase 4:** redo the evaluation.
+- **Phase 4:** done, see `docs/EVALUATION.md`.
 - **Known gaps:**
   - No rate limiting on `/ops`.
   - DNS-rebinding protection for fetches.

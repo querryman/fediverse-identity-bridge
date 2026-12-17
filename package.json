@@ -13,7 +13,9 @@
     "identity": "node scripts/identity-cli.js",
     "sidecar": "node sidecar.js",
     "test:sidecar": "mocha \"tests/sidecar/**/*.test.js\" --exit",
-    "proxy": "node proxy/index.js"
+    "proxy": "node proxy/index.js",
+    "eval": "node eval/run-all.js",
+    "eval:quick": "node eval/run-all.js --quick"
   },
   "keywords": [
     "fediverse",

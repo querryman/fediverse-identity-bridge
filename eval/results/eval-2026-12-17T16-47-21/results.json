@@ -1,0 +1,2507 @@
+{
+ "environment": {
+  "date": "2026-12-17T16:47:22.139Z",
+  "node": "v22.23.5",
+  "platform": "Linux 6.18.44-fc-v2771 x64",
+  "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+  "cores": 4,
+  "memGB": 16,
+  "commit": "0106bf1",
+  "dirty": true
+ },
+ "quick": false,
+ "micro": {
+  "keygen": {
+   "n": 1000,
+   "mean": 0.061,
+   "sd": 0.042,
+   "min": 0.047,
+   "p50": 0.052,
+   "p90": 0.077,
+   "p95": 0.087,
+   "p99": 0.146,
+   "max": 0.73,
+   "p50_ci95": [
+    0.052,
+    0.052
+   ]
+  },
+  "jcs_actor_doc": {
+   "n": 1000,
+   "mean": 0.004,
+   "sd": 0.019,
+   "min": 0.002,
+   "p50": 0.003,
+   "p90": 0.004,
+   "p95": 0.004,
+   "p99": 0.028,
+   "max": 0.568,
+   "p50_ci95": [
+    0.003,
+    0.003
+   ]
+  },
+  "proof_sign": {
+   "n": 1000,
+   "mean": 0.174,
+   "sd": 0.124,
+   "min": 0.104,
+   "p50": 0.156,
+   "p90": 0.21,
+   "p95": 0.243,
+   "p99": 0.364,
+   "max": 2.328,
+   "p50_ci95": [
+    0.154,
+    0.157
+   ]
+  },
+  "proof_verify": {
+   "n": 1000,
+   "mean": 0.152,
+   "sd": 0.088,
+   "min": 0.13,
+   "p50": 0.14,
+   "p90": 0.168,
+   "p95": 0.181,
+   "p99": 0.244,
+   "max": 2.137,
+   "p50_ci95": [
+    0.14,
+    0.141
+   ]
+  },
+  "statement_create": {
+   "n": 1000,
+   "mean": 0.118,
+   "sd": 0.102,
+   "min": 0.096,
+   "p50": 0.105,
+   "p90": 0.135,
+   "p95": 0.148,
+   "p99": 0.275,
+   "max": 2.151,
+   "p50_ci95": [
+    0.104,
+    0.106
+   ]
+  },
+  "chain": [
+   {
+    "moves": 1,
+    "ops": 2,
+    "valid": true,
+    "logBytes": 1346,
+    "bytesPerOp": 673,
+    "resolveMs": {
+     "n": 10000,
+     "mean": 0.383,
+     "sd": 0.222,
+     "min": 0.303,
+     "p50": 0.347,
+     "p90": 0.412,
+     "p95": 0.476,
+     "p99": 1.757,
+     "max": 7.407,
+     "p50_ci95": [
+      0.346,
+      0.347
+     ]
+    },
+    "verifyMoveMs": {
+     "n": 10000,
+     "mean": 0.687,
+     "sd": 0.32,
+     "min": 0.563,
+     "p50": 0.635,
+     "p90": 0.737,
+     "p95": 0.837,
+     "p99": 1.475,
+     "max": 6.139,
+     "p50_ci95": [
+      0.633,
+      0.635
+     ]
+    },
+    "verifyMovePerOpUs": 317.705
+   },
+   {
+    "moves": 2,
+    "ops": 3,
+    "valid": true,
+    "logBytes": 2016,
+    "bytesPerOp": 672,
+    "resolveMs": {
+     "n": 6666,
+     "mean": 0.605,
+     "sd": 0.286,
+     "min": 0.468,
+     "p50": 0.558,
+     "p90": 0.653,
+     "p95": 0.744,
+     "p99": 1.622,
+     "max": 7.488,
+     "p50_ci95": [
+      0.556,
+      0.558
+     ]
+    },
+    "verifyMoveMs": {
+     "n": 6666,
+     "mean": 0.919,
+     "sd": 0.336,
+     "min": 0.747,
+     "p50": 0.866,
+     "p90": 0.969,
+     "p95": 1.063,
+     "p99": 2.172,
+     "max": 4.964,
+     "p50_ci95": [
+      0.863,
+      0.866
+     ]
+    },
+    "verifyMovePerOpUs": 288.682
+   },
+   {
+    "moves": 4,
+    "ops": 5,
+    "valid": true,
+    "logBytes": 3355,
+    "bytesPerOp": 671,
+    "resolveMs": {
+     "n": 4000,
+     "mean": 0.921,
+     "sd": 0.399,
+     "min": 0.768,
+     "p50": 0.843,
+     "p90": 1.015,
+     "p95": 1.171,
+     "p99": 3.68,
+     "max": 7.261,
+     "p50_ci95": [
+      0.839,
+      0.842
+     ]
+    },
+    "verifyMoveMs": {
+     "n": 4000,
+     "mean": 1.185,
+     "sd": 0.395,
+     "min": 1.033,
+     "p50": 1.116,
+     "p90": 1.233,
+     "p95": 1.33,
+     "p99": 4.239,
+     "max": 5.785,
+     "p50_ci95": [
+      1.113,
+      1.116
+     ]
+    },
+    "verifyMovePerOpUs": 223.281
+   },
+   {
+    "moves": 8,
+    "ops": 9,
+    "valid": true,
+    "logBytes": 6036,
+    "bytesPerOp": 670.667,
+    "resolveMs": {
+     "n": 2222,
+     "mean": 1.771,
+     "sd": 0.486,
+     "min": 1.43,
+     "p50": 1.653,
+     "p90": 1.942,
+     "p95": 2.284,
+     "p99": 4.786,
+     "max": 5.423,
+     "p50_ci95": [
+      1.648,
+      1.654
+     ]
+    },
+    "verifyMoveMs": {
+     "n": 2222,
+     "mean": 2.13,
+     "sd": 0.591,
+     "min": 1.729,
+     "p50": 1.984,
+     "p90": 2.353,
+     "p95": 2.708,
+     "p99": 5.453,
+     "max": 9.909,
+     "p50_ci95": [
+      1.976,
+      1.984
+     ]
+    },
+    "verifyMovePerOpUs": 220.413
+   },
+   {
+    "moves": 16,
+    "ops": 17,
+    "valid": true,
+    "logBytes": 11413,
+    "bytesPerOp": 671.353,
+    "resolveMs": {
+     "n": 1176,
+     "mean": 3.137,
+     "sd": 0.744,
+     "min": 2.678,
+     "p50": 2.868,
+     "p90": 3.885,
+     "p95": 4.257,
+     "p99": 6.49,
+     "max": 8.173,
+     "p50_ci95": [
+      2.855,
+      2.873
+     ]
+    },
+    "verifyMoveMs": {
+     "n": 1176,
+     "mean": 3.483,
+     "sd": 0.803,
+     "min": 2.97,
+     "p50": 3.184,
+     "p90": 4.383,
+     "p95": 4.767,
+     "p99": 6.894,
+     "max": 8.789,
+     "p50_ci95": [
+      3.171,
+      3.187
+     ]
+    },
+    "verifyMovePerOpUs": 187.267
+   },
+   {
+    "moves": 32,
+    "ops": 33,
+    "valid": true,
+    "logBytes": 22172,
+    "bytesPerOp": 671.879,
+    "resolveMs": {
+     "n": 606,
+     "mean": 6.512,
+     "sd": 0.972,
+     "min": 5.603,
+     "p50": 6.11,
+     "p90": 7.937,
+     "p95": 9.057,
+     "p99": 10.045,
+     "max": 11.813,
+     "p50_ci95": [
+      6.078,
+      6.135
+     ]
+    },
+    "verifyMoveMs": {
+     "n": 606,
+     "mean": 6.895,
+     "sd": 1.185,
+     "min": 5.945,
+     "p50": 6.392,
+     "p90": 8.933,
+     "p95": 9.728,
+     "p99": 10.56,
+     "max": 15.011,
+     "p50_ci95": [
+      6.364,
+      6.4
+     ]
+    },
+    "verifyMovePerOpUs": 193.688
+   },
+   {
+    "moves": 64,
+    "ops": 65,
+    "valid": true,
+    "logBytes": 43698,
+    "bytesPerOp": 672.277,
+    "resolveMs": {
+     "n": 307,
+     "mean": 11.71,
+     "sd": 1.487,
+     "min": 10.353,
+     "p50": 11.018,
+     "p90": 14.176,
+     "p95": 14.607,
+     "p99": 16.287,
+     "max": 20.584,
+     "p50_ci95": [
+      10.943,
+      11.103
+     ]
+    },
+    "verifyMoveMs": {
+     "n": 307,
+     "mean": 11.782,
+     "sd": 1.403,
+     "min": 10.627,
+     "p50": 11.108,
+     "p90": 14.361,
+     "p95": 14.839,
+     "p99": 15.847,
+     "max": 17.798,
+     "p50_ci95": [
+      11.068,
+      11.135
+     ]
+    },
+    "verifyMovePerOpUs": 170.899
+   },
+   {
+    "moves": 128,
+    "ops": 129,
+    "valid": true,
+    "logBytes": 86842,
+    "bytesPerOp": 673.194,
+    "resolveMs": {
+     "n": 155,
+     "mean": 23.742,
+     "sd": 2.332,
+     "min": 20.958,
+     "p50": 23.124,
+     "p90": 27.043,
+     "p95": 28.005,
+     "p99": 29.742,
+     "max": 30.641,
+     "p50_ci95": [
+      22.321,
+      23.857
+     ]
+    },
+    "verifyMoveMs": {
+     "n": 155,
+     "mean": 23.332,
+     "sd": 1.842,
+     "min": 21.167,
+     "p50": 22.523,
+     "p90": 25.844,
+     "p95": 26.56,
+     "p99": 27.896,
+     "max": 28.488,
+     "p50_ci95": [
+      22.168,
+      22.821
+     ]
+    },
+    "verifyMovePerOpUs": 174.599
+   },
+   {
+    "moves": 256,
+    "ops": 257,
+    "valid": true,
+    "logBytes": 173334,
+    "bytesPerOp": 674.451,
+    "resolveMs": {
+     "n": 77,
+     "mean": 45.923,
+     "sd": 3.189,
+     "min": 41.96,
+     "p50": 45.952,
+     "p90": 49.294,
+     "p95": 51.329,
+     "p99": 58.63,
+     "max": 59.058,
+     "p50_ci95": [
+      45.337,
+      46.058
+     ]
+    },
+    "verifyMoveMs": {
+     "n": 77,
+     "mean": 45.702,
+     "sd": 2.383,
+     "min": 40.987,
+     "p50": 45.951,
+     "p90": 48.863,
+     "p95": 49.285,
+     "p99": 49.985,
+     "max": 50.732,
+     "p50_ci95": [
+      44.651,
+      46.772
+     ]
+    },
+    "verifyMovePerOpUs": 178.798
+   },
+   {
+    "moves": 512,
+    "ops": 513,
+    "valid": true,
+    "logBytes": 346338,
+    "bytesPerOp": 675.123,
+    "resolveMs": {
+     "n": 38,
+     "mean": 91.087,
+     "sd": 5.004,
+     "min": 83.78,
+     "p50": 89.722,
+     "p90": 96.25,
+     "p95": 101.374,
+     "p99": 105.917,
+     "max": 107.613,
+     "p50_ci95": [
+      88.368,
+      91.791
+     ]
+    },
+    "verifyMoveMs": {
+     "n": 38,
+     "mean": 91.18,
+     "sd": 2.52,
+     "min": 87.44,
+     "p50": 90.48,
+     "p90": 94.703,
+     "p95": 95.467,
+     "p99": 96.383,
+     "max": 96.905,
+     "p50_ci95": [
+      89.83,
+      92.203
+     ]
+    },
+    "verifyMovePerOpUs": 176.373
+   },
+   {
+    "moves": 1024,
+    "ops": 1025,
+    "valid": true,
+    "logBytes": 692410,
+    "bytesPerOp": 675.522,
+    "resolveMs": {
+     "n": 20,
+     "mean": 195.822,
+     "sd": 14.167,
+     "min": 176.048,
+     "p50": 195.782,
+     "p90": 217.497,
+     "p95": 219.488,
+     "p99": 221.451,
+     "max": 221.942,
+     "p50_ci95": [
+      185.93,
+      201.504
+     ]
+    },
+    "verifyMoveMs": {
+     "n": 20,
+     "mean": 187.282,
+     "sd": 6.595,
+     "min": 176.175,
+     "p50": 187.178,
+     "p90": 194.747,
+     "p95": 196.056,
+     "p99": 202.122,
+     "max": 203.639,
+     "p50_ci95": [
+      184.108,
+      190.719
+     ]
+    },
+    "verifyMovePerOpUs": 182.613
+   }
+  ],
+  "chain_with_rotations": {
+   "moves": 64,
+   "ops": 81,
+   "valid": true,
+   "verifyMoveMs": {
+    "n": 300,
+    "mean": 15.151,
+    "sd": 1.718,
+    "min": 13.77,
+    "p50": 14.402,
+    "p90": 18.123,
+    "p95": 18.499,
+    "p99": 20.22,
+    "max": 24.474,
+    "p50_ci95": [
+     14.326,
+     14.463
+    ]
+   }
+  },
+  "sizes": {
+   "statementBytes": 524,
+   "genesisBytes": 674,
+   "moveOpBytes": 669
+  }
+ },
+ "micro_seconds": 373.564,
+ "security": {
+  "attackSuites": {
+   "legacy": {
+    "attacks": 3,
+    "succeeded": 3
+   },
+   "v2": {
+    "tests": 19,
+    "passing": 19,
+    "attackTests": 14,
+    "attacksSucceeded": 0
+   }
+  },
+  "fuzz": {
+   "v2": {
+    "trials": 20000,
+    "accepted": 0,
+    "falseAcceptanceRate": 0,
+    "byTarget": {
+     "op": {
+      "trials": 10036,
+      "accepted": 0
+     },
+     "toStatement": {
+      "trials": 4876,
+      "accepted": 0
+     },
+     "fromStatement": {
+      "trials": 5088,
+      "accepted": 0
+     }
+    },
+    "acceptedExamples": [],
+    "skippedNoChange": 0
+   },
+   "legacy": {
+    "trials": 5000,
+    "accepted": 0,
+    "falseAcceptanceRate": 0,
+    "acceptedExamples": []
+   },
+   "nfib": {
+    "trials": 5000,
+    "accepted": 1152,
+    "falseAcceptanceRate": 0.23,
+    "credentialSubjectMutations": 1631,
+    "credentialSubjectAccepted": 1152,
+    "acceptedExamples": [
+     "replace credentialSubject.oldActor",
+     "flip credentialSubject.oldActor",
+     "add key near credentialSubject.id",
+     "flip credentialSubject.oldActor",
+     "add key near credentialSubject.oldActor",
+     "flip credentialSubject.oldActor",
+     "delete credentialSubject.oldActor",
+     "add key near credentialSubject.oldActor",
+     "add key near credentialSubject.newActor",
+     "flip credentialSubject.newActor"
+    ]
+   }
+  }
+ },
+ "security_seconds": 31.497,
+ "e1_verify_latency": [
+  {
+   "delayMsPerResponse": 0,
+   "mode": "first_contact",
+   "validRate": 1,
+   "latencyMs": {
+    "n": 50,
+    "mean": 18.708,
+    "sd": 4.734,
+    "min": 13.547,
+    "p50": 17.905,
+    "p90": 21.716,
+    "p95": 27.664,
+    "p99": 36.651,
+    "max": 41.707,
+    "p50_ci95": [
+     16.726,
+     18.284
+    ]
+   }
+  },
+  {
+   "delayMsPerResponse": 0,
+   "mode": "normal",
+   "validRate": 1,
+   "latencyMs": {
+    "n": 50,
+    "mean": 12.239,
+    "sd": 2.233,
+    "min": 9.144,
+    "p50": 11.647,
+    "p90": 14.485,
+    "p95": 14.922,
+    "p99": 20.301,
+    "max": 22.776,
+    "p50_ci95": [
+     11.089,
+     12.217
+    ]
+   }
+  },
+  {
+   "delayMsPerResponse": 0,
+   "mode": "old_server_offline",
+   "validRate": 1,
+   "latencyMs": {
+    "n": 50,
+    "mean": 10.699,
+    "sd": 1.441,
+    "min": 8.672,
+    "p50": 10.345,
+    "p90": 12.567,
+    "p95": 14.019,
+    "p99": 14.856,
+    "max": 15.353,
+    "p50_ci95": [
+     10.067,
+     10.518
+    ]
+   }
+  },
+  {
+   "delayMsPerResponse": 25,
+   "mode": "first_contact",
+   "validRate": 1,
+   "latencyMs": {
+    "n": 50,
+    "mean": 174.109,
+    "sd": 4.381,
+    "min": 168.547,
+    "p50": 173.005,
+    "p90": 179.088,
+    "p95": 180.585,
+    "p99": 188.068,
+    "max": 194.831,
+    "p50_ci95": [
+     171.885,
+     174.364
+    ]
+   }
+  },
+  {
+   "delayMsPerResponse": 25,
+   "mode": "normal",
+   "validRate": 1,
+   "latencyMs": {
+    "n": 50,
+    "mean": 116.52,
+    "sd": 3.221,
+    "min": 113.063,
+    "p50": 115.783,
+    "p90": 119.622,
+    "p95": 121.016,
+    "p99": 128.1,
+    "max": 132.615,
+    "p50_ci95": [
+     115.167,
+     116.886
+    ]
+   }
+  },
+  {
+   "delayMsPerResponse": 25,
+   "mode": "old_server_offline",
+   "validRate": 1,
+   "latencyMs": {
+    "n": 50,
+    "mean": 116.213,
+    "sd": 2.312,
+    "min": 110.98,
+    "p50": 115.872,
+    "p90": 119.555,
+    "p95": 120.976,
+    "p99": 122.224,
+    "max": 122.227,
+    "p50_ci95": [
+     115.144,
+     116.382
+    ]
+   }
+  }
+ ],
+ "e1_verify_latency_seconds": 67.673,
+ "e2_verify_throughput": [
+  {
+   "concurrency": 1,
+   "throughput": {
+    "n": 3,
+    "mean": 127.532,
+    "sd": 7.87,
+    "min": 118.816,
+    "p50": 129.662,
+    "p90": 133.226,
+    "p95": 133.672,
+    "p99": 134.028,
+    "max": 134.117
+   },
+   "latencyP50": {
+    "n": 3,
+    "mean": 7.423,
+    "sd": 0.51,
+    "min": 6.952,
+    "p50": 7.353,
+    "p90": 7.842,
+    "p95": 7.904,
+    "p99": 7.952,
+    "max": 7.965
+   },
+   "latencyP95": {
+    "n": 3,
+    "mean": 11.351,
+    "sd": 0.396,
+    "min": 10.99,
+    "p50": 11.289,
+    "p90": 11.677,
+    "p95": 11.726,
+    "p99": 11.765,
+    "max": 11.775
+   },
+   "latencyP99": {
+    "n": 3,
+    "mean": 14.094,
+    "sd": 0.744,
+    "min": 13.246,
+    "p50": 14.398,
+    "p90": 14.59,
+    "p95": 14.614,
+    "p99": 14.633,
+    "max": 14.638
+   },
+   "errorRate": 0,
+   "followerCpuPercent": 78.992,
+   "followerRssPeakMB": 158.34,
+   "runs": [
+    {
+     "concurrency": 1,
+     "requests": 951,
+     "ok": 951,
+     "errors": 0,
+     "errorRate": 0,
+     "throughput": 118.816,
+     "follower": {
+      "cpuPercent": 82.392,
+      "rssPeakMB": 132.555,
+      "rssMeanMB": 114.099
+     },
+     "originFetches": {
+      "A": {
+       "opsPost": 0,
+       "logGet": 2106,
+       "actorGet": 0,
+       "verify": 0
+      },
+      "B": {
+       "opsPost": 0,
+       "logGet": 2106,
+       "actorGet": 1053,
+       "verify": 0
+      }
+     },
+     "latencyMs": {
+      "p50": 7.965,
+      "p95": 11.775,
+      "p99": 14.638
+     }
+    },
+    {
+     "concurrency": 1,
+     "requests": 1072,
+     "ok": 1072,
+     "errors": 0,
+     "errorRate": 0,
+     "throughput": 134.117,
+     "follower": {
+      "cpuPercent": 78.255,
+      "rssPeakMB": 157.18,
+      "rssMeanMB": 147.649
+     },
+     "originFetches": {
+      "A": {
+       "opsPost": 0,
+       "logGet": 2388,
+       "actorGet": 0,
+       "verify": 0
+      },
+      "B": {
+       "opsPost": 0,
+       "logGet": 2388,
+       "actorGet": 1194,
+       "verify": 0
+      }
+     },
+     "latencyMs": {
+      "p50": 6.952,
+      "p95": 10.99,
+      "p99": 13.246
+     }
+    },
+    {
+     "concurrency": 1,
+     "requests": 1036,
+     "ok": 1036,
+     "errors": 0,
+     "errorRate": 0,
+     "throughput": 129.662,
+     "follower": {
+      "cpuPercent": 78.992,
+      "rssPeakMB": 158.34,
+      "rssMeanMB": 157.686
+     },
+     "originFetches": {
+      "A": {
+       "opsPost": 0,
+       "logGet": 2322,
+       "actorGet": 0,
+       "verify": 0
+      },
+      "B": {
+       "opsPost": 0,
+       "logGet": 2322,
+       "actorGet": 1161,
+       "verify": 0
+      }
+     },
+     "latencyMs": {
+      "p50": 7.353,
+      "p95": 11.289,
+      "p99": 14.398
+     }
+    }
+   ]
+  },
+  {
+   "concurrency": 4,
+   "throughput": {
+    "n": 3,
+    "mean": 217.419,
+    "sd": 7.749,
+    "min": 211.262,
+    "p50": 214.874,
+    "p90": 223.871,
+    "p95": 224.996,
+    "p99": 225.896,
+    "max": 226.121
+   },
+   "latencyP50": {
+    "n": 3,
+    "mean": 17.589,
+    "sd": 0.618,
+    "min": 16.876,
+    "p50": 17.93,
+    "p90": 17.954,
+    "p95": 17.958,
+    "p99": 17.96,
+    "max": 17.961
+   },
+   "latencyP95": {
+    "n": 3,
+    "mean": 25.102,
+    "sd": 1.48,
+    "min": 23.404,
+    "p50": 25.79,
+    "p90": 26.049,
+    "p95": 26.081,
+    "p99": 26.107,
+    "max": 26.113
+   },
+   "latencyP99": {
+    "n": 3,
+    "mean": 28.558,
+    "sd": 1.753,
+    "min": 27.109,
+    "p50": 28.059,
+    "p90": 30.018,
+    "p95": 30.263,
+    "p99": 30.458,
+    "max": 30.507
+   },
+   "errorRate": 0,
+   "followerCpuPercent": 101.271,
+   "followerRssPeakMB": 174.715,
+   "runs": [
+    {
+     "concurrency": 4,
+     "requests": 1692,
+     "ok": 1692,
+     "errors": 0,
+     "errorRate": 0,
+     "throughput": 211.262,
+     "follower": {
+      "cpuPercent": 101.845,
+      "rssPeakMB": 171.465,
+      "rssMeanMB": 163.914
+     },
+     "originFetches": {
+      "A": {
+       "opsPost": 0,
+       "logGet": 3786,
+       "actorGet": 0,
+       "verify": 0
+      },
+      "B": {
+       "opsPost": 0,
+       "logGet": 3786,
+       "actorGet": 1893,
+       "verify": 0
+      }
+     },
+     "latencyMs": {
+      "p50": 17.93,
+      "p95": 26.113,
+      "p99": 30.507
+     }
+    },
+    {
+     "concurrency": 4,
+     "requests": 1722,
+     "ok": 1722,
+     "errors": 0,
+     "errorRate": 0,
+     "throughput": 214.874,
+     "follower": {
+      "cpuPercent": 101.271,
+      "rssPeakMB": 174.59,
+      "rssMeanMB": 173.049
+     },
+     "originFetches": {
+      "A": {
+       "opsPost": 0,
+       "logGet": 3910,
+       "actorGet": 0,
+       "verify": 0
+      },
+      "B": {
+       "opsPost": 0,
+       "logGet": 3910,
+       "actorGet": 1955,
+       "verify": 0
+      }
+     },
+     "latencyMs": {
+      "p50": 17.961,
+      "p95": 25.79,
+      "p99": 28.059
+     }
+    },
+    {
+     "concurrency": 4,
+     "requests": 1811,
+     "ok": 1811,
+     "errors": 0,
+     "errorRate": 0,
+     "throughput": 226.121,
+     "follower": {
+      "cpuPercent": 100.364,
+      "rssPeakMB": 174.715,
+      "rssMeanMB": 174.676
+     },
+     "originFetches": {
+      "A": {
+       "opsPost": 0,
+       "logGet": 4084,
+       "actorGet": 0,
+       "verify": 0
+      },
+      "B": {
+       "opsPost": 0,
+       "logGet": 4084,
+       "actorGet": 2042,
+       "verify": 0
+      }
+     },
+     "latencyMs": {
+      "p50": 16.876,
+      "p95": 23.404,
+      "p99": 27.109
+     }
+    }
+   ]
+  },
+  {
+   "concurrency": 16,
+   "throughput": {
+    "n": 3,
+    "mean": 224.433,
+    "sd": 22.452,
+    "min": 199.801,
+    "p50": 229.747,
+    "p90": 240.95,
+    "p95": 242.35,
+    "p99": 243.471,
+    "max": 243.751
+   },
+   "latencyP50": {
+    "n": 3,
+    "mean": 69.975,
+    "sd": 6.39,
+    "min": 64.536,
+    "p50": 68.376,
+    "p90": 75.285,
+    "p95": 76.149,
+    "p99": 76.84,
+    "max": 77.013
+   },
+   "latencyP95": {
+    "n": 3,
+    "mean": 86.308,
+    "sd": 14.475,
+    "min": 74.611,
+    "p50": 81.817,
+    "p90": 98.361,
+    "p95": 100.429,
+    "p99": 102.083,
+    "max": 102.497
+   },
+   "latencyP99": {
+    "n": 3,
+    "mean": 94.673,
+    "sd": 15.232,
+    "min": 83.564,
+    "p50": 88.418,
+    "p90": 107.312,
+    "p95": 109.674,
+    "p99": 111.564,
+    "max": 112.036
+   },
+   "errorRate": 0,
+   "followerCpuPercent": 102.335,
+   "followerRssPeakMB": 199.898,
+   "runs": [
+    {
+     "concurrency": 16,
+     "requests": 1849,
+     "ok": 1849,
+     "errors": 0,
+     "errorRate": 0,
+     "throughput": 229.747,
+     "follower": {
+      "cpuPercent": 102.447,
+      "rssPeakMB": 188.906,
+      "rssMeanMB": 183.426
+     },
+     "originFetches": {
+      "A": {
+       "opsPost": 0,
+       "logGet": 4178,
+       "actorGet": 0,
+       "verify": 0
+      },
+      "B": {
+       "opsPost": 0,
+       "logGet": 4178,
+       "actorGet": 2089,
+       "verify": 0
+      }
+     },
+     "latencyMs": {
+      "p50": 68.376,
+      "p95": 81.817,
+      "p99": 88.418
+     }
+    },
+    {
+     "concurrency": 16,
+     "requests": 1960,
+     "ok": 1960,
+     "errors": 0,
+     "errorRate": 0,
+     "throughput": 243.751,
+     "follower": {
+      "cpuPercent": 102.229,
+      "rssPeakMB": 199.613,
+      "rssMeanMB": 195.649
+     },
+     "originFetches": {
+      "A": {
+       "opsPost": 0,
+       "logGet": 4460,
+       "actorGet": 0,
+       "verify": 0
+      },
+      "B": {
+       "opsPost": 0,
+       "logGet": 4460,
+       "actorGet": 2230,
+       "verify": 0
+      }
+     },
+     "latencyMs": {
+      "p50": 64.536,
+      "p95": 74.611,
+      "p99": 83.564
+     }
+    },
+    {
+     "concurrency": 16,
+     "requests": 1607,
+     "ok": 1607,
+     "errors": 0,
+     "errorRate": 0,
+     "throughput": 199.801,
+     "follower": {
+      "cpuPercent": 102.335,
+      "rssPeakMB": 199.898,
+      "rssMeanMB": 199.721
+     },
+     "originFetches": {
+      "A": {
+       "opsPost": 0,
+       "logGet": 3728,
+       "actorGet": 0,
+       "verify": 0
+      },
+      "B": {
+       "opsPost": 0,
+       "logGet": 3728,
+       "actorGet": 1864,
+       "verify": 0
+      }
+     },
+     "latencyMs": {
+      "p50": 77.013,
+      "p95": 102.497,
+      "p99": 112.036
+     }
+    }
+   ]
+  },
+  {
+   "concurrency": 64,
+   "throughput": {
+    "n": 3,
+    "mean": 223.305,
+    "sd": 6.529,
+    "min": 216.857,
+    "p50": 223.147,
+    "p90": 228.559,
+    "p95": 229.235,
+    "p99": 229.777,
+    "max": 229.912
+   },
+   "latencyP50": {
+    "n": 3,
+    "mean": 270.797,
+    "sd": 5.395,
+    "min": 265.723,
+    "p50": 270.204,
+    "p90": 275.212,
+    "p95": 275.838,
+    "p99": 276.339,
+    "max": 276.464
+   },
+   "latencyP95": {
+    "n": 3,
+    "mean": 342.415,
+    "sd": 25.658,
+    "min": 313.115,
+    "p50": 353.262,
+    "p90": 359.348,
+    "p95": 360.109,
+    "p99": 360.717,
+    "max": 360.87
+   },
+   "latencyP99": {
+    "n": 3,
+    "mean": 382.438,
+    "sd": 2.666,
+    "min": 379.373,
+    "p50": 383.714,
+    "p90": 384.124,
+    "p95": 384.175,
+    "p99": 384.216,
+    "max": 384.226
+   },
+   "errorRate": 0,
+   "followerCpuPercent": 104.527,
+   "followerRssPeakMB": 219.238,
+   "runs": [
+    {
+     "concurrency": 64,
+     "requests": 1783,
+     "ok": 1783,
+     "errors": 0,
+     "errorRate": 0,
+     "throughput": 216.857,
+     "follower": {
+      "cpuPercent": 104.363,
+      "rssPeakMB": 207.652,
+      "rssMeanMB": 204.546
+     },
+     "originFetches": {
+      "A": {
+       "opsPost": 0,
+       "logGet": 4068,
+       "actorGet": 0,
+       "verify": 0
+      },
+      "B": {
+       "opsPost": 0,
+       "logGet": 4068,
+       "actorGet": 2034,
+       "verify": 0
+      }
+     },
+     "latencyMs": {
+      "p50": 276.464,
+      "p95": 353.262,
+      "p99": 379.373
+     }
+    },
+    {
+     "concurrency": 64,
+     "requests": 1877,
+     "ok": 1877,
+     "errors": 0,
+     "errorRate": 0,
+     "throughput": 229.912,
+     "follower": {
+      "cpuPercent": 105.081,
+      "rssPeakMB": 218.746,
+      "rssMeanMB": 211.929
+     },
+     "originFetches": {
+      "A": {
+       "opsPost": 0,
+       "logGet": 4266,
+       "actorGet": 0,
+       "verify": 0
+      },
+      "B": {
+       "opsPost": 0,
+       "logGet": 4266,
+       "actorGet": 2133,
+       "verify": 0
+      }
+     },
+     "latencyMs": {
+      "p50": 265.723,
+      "p95": 313.115,
+      "p99": 384.226
+     }
+    },
+    {
+     "concurrency": 64,
+     "requests": 1824,
+     "ok": 1824,
+     "errors": 0,
+     "errorRate": 0,
+     "throughput": 223.147,
+     "follower": {
+      "cpuPercent": 104.527,
+      "rssPeakMB": 219.238,
+      "rssMeanMB": 219.125
+     },
+     "originFetches": {
+      "A": {
+       "opsPost": 0,
+       "logGet": 4184,
+       "actorGet": 0,
+       "verify": 0
+      },
+      "B": {
+       "opsPost": 0,
+       "logGet": 4184,
+       "actorGet": 2092,
+       "verify": 0
+      }
+     },
+     "latencyMs": {
+      "p50": 270.204,
+      "p95": 360.87,
+      "p99": 383.714
+     }
+    }
+   ]
+  },
+  {
+   "concurrency": 128,
+   "throughput": {
+    "n": 3,
+    "mean": 221.091,
+    "sd": 10.325,
+    "min": 209.766,
+    "p50": 223.524,
+    "p90": 228.691,
+    "p95": 229.337,
+    "p99": 229.853,
+    "max": 229.982
+   },
+   "latencyP50": {
+    "n": 3,
+    "mean": 545.338,
+    "sd": 29.209,
+    "min": 521.389,
+    "p50": 536.744,
+    "p90": 569.653,
+    "p95": 573.766,
+    "p99": 577.057,
+    "max": 577.88
+   },
+   "latencyP95": {
+    "n": 3,
+    "mean": 616.095,
+    "sd": 53.686,
+    "min": 583.29,
+    "p50": 586.946,
+    "p90": 659.83,
+    "p95": 668.94,
+    "p99": 676.228,
+    "max": 678.05
+   },
+   "latencyP99": {
+    "n": 3,
+    "mean": 643.119,
+    "sd": 61.968,
+    "min": 598.945,
+    "p50": 616.455,
+    "p90": 694.456,
+    "p95": 704.206,
+    "p99": 712.006,
+    "max": 713.956
+   },
+   "errorRate": 0,
+   "followerCpuPercent": 106.198,
+   "followerRssPeakMB": 219.973,
+   "runs": [
+    {
+     "concurrency": 128,
+     "requests": 1757,
+     "ok": 1757,
+     "errors": 0,
+     "errorRate": 0,
+     "throughput": 209.766,
+     "follower": {
+      "cpuPercent": 106.198,
+      "rssPeakMB": 219.488,
+      "rssMeanMB": 219.282
+     },
+     "originFetches": {
+      "A": {
+       "opsPost": 0,
+       "logGet": 4108,
+       "actorGet": 0,
+       "verify": 0
+      },
+      "B": {
+       "opsPost": 0,
+       "logGet": 4108,
+       "actorGet": 2054,
+       "verify": 0
+      }
+     },
+     "latencyMs": {
+      "p50": 577.88,
+      "p95": 678.05,
+      "p99": 713.956
+     }
+    },
+    {
+     "concurrency": 128,
+     "requests": 1870,
+     "ok": 1870,
+     "errors": 0,
+     "errorRate": 0,
+     "throughput": 223.524,
+     "follower": {
+      "cpuPercent": 106.293,
+      "rssPeakMB": 219.473,
+      "rssMeanMB": 219.274
+     },
+     "originFetches": {
+      "A": {
+       "opsPost": 0,
+       "logGet": 4440,
+       "actorGet": 0,
+       "verify": 0
+      },
+      "B": {
+       "opsPost": 0,
+       "logGet": 4440,
+       "actorGet": 2220,
+       "verify": 0
+      }
+     },
+     "latencyMs": {
+      "p50": 536.744,
+      "p95": 586.946,
+      "p99": 616.455
+     }
+    },
+    {
+     "concurrency": 128,
+     "requests": 1956,
+     "ok": 1956,
+     "errors": 0,
+     "errorRate": 0,
+     "throughput": 229.982,
+     "follower": {
+      "cpuPercent": 105.902,
+      "rssPeakMB": 219.973,
+      "rssMeanMB": 219.155
+     },
+     "originFetches": {
+      "A": {
+       "opsPost": 0,
+       "logGet": 4614,
+       "actorGet": 0,
+       "verify": 0
+      },
+      "B": {
+       "opsPost": 0,
+       "logGet": 4614,
+       "actorGet": 2307,
+       "verify": 0
+      }
+     },
+     "latencyMs": {
+      "p50": 521.389,
+      "p95": 583.29,
+      "p99": 598.945
+     }
+    }
+   ]
+  }
+ ],
+ "e2_verify_throughput_seconds": 143.299,
+ "e3_herd": [
+  {
+   "delayMsPerResponse": 0,
+   "followerServers": 1,
+   "allVerifiedMs": {
+    "n": 5,
+    "mean": 15.728,
+    "sd": 5.238,
+    "min": 11.142,
+    "p50": 13.015,
+    "p90": 21.565,
+    "p95": 22.62,
+    "p99": 23.464,
+    "max": 23.675
+   },
+   "perServerMs": {
+    "n": 5,
+    "mean": 15.699,
+    "sd": 5.208,
+    "min": 11.131,
+    "p50": 13.003,
+    "p90": 21.505,
+    "p95": 22.544,
+    "p99": 23.375,
+    "max": 23.583
+   },
+   "validRate": 1,
+   "requestsToOldServer": {
+    "opsPost": 0,
+    "logGet": 2,
+    "actorGet": 0,
+    "verify": 0
+   },
+   "requestsToNewServer": {
+    "opsPost": 0,
+    "logGet": 2,
+    "actorGet": 1,
+    "verify": 0
+   }
+  },
+  {
+   "delayMsPerResponse": 0,
+   "followerServers": 4,
+   "allVerifiedMs": {
+    "n": 5,
+    "mean": 28.214,
+    "sd": 8.611,
+    "min": 17.86,
+    "p50": 26.936,
+    "p90": 37.216,
+    "p95": 38.689,
+    "p99": 39.867,
+    "max": 40.162
+   },
+   "perServerMs": {
+    "n": 20,
+    "mean": 24.676,
+    "sd": 7.476,
+    "min": 13.975,
+    "p50": 24.084,
+    "p90": 35.875,
+    "p95": 37.075,
+    "p99": 39.533,
+    "max": 40.148
+   },
+   "validRate": 1,
+   "requestsToOldServer": {
+    "opsPost": 0,
+    "logGet": 8,
+    "actorGet": 0,
+    "verify": 0
+   },
+   "requestsToNewServer": {
+    "opsPost": 0,
+    "logGet": 8,
+    "actorGet": 4,
+    "verify": 0
+   }
+  },
+  {
+   "delayMsPerResponse": 0,
+   "followerServers": 16,
+   "allVerifiedMs": {
+    "n": 5,
+    "mean": 101.34,
+    "sd": 73.783,
+    "min": 58.28,
+    "p50": 70.333,
+    "p90": 173.297,
+    "p95": 202.628,
+    "p99": 226.093,
+    "max": 231.959
+   },
+   "perServerMs": {
+    "n": 80,
+    "mean": 86.326,
+    "sd": 61.919,
+    "min": 26.44,
+    "p50": 58.91,
+    "p90": 211.155,
+    "p95": 224.238,
+    "p99": 230.611,
+    "max": 231.684
+   },
+   "validRate": 1,
+   "requestsToOldServer": {
+    "opsPost": 0,
+    "logGet": 32,
+    "actorGet": 0,
+    "verify": 0
+   },
+   "requestsToNewServer": {
+    "opsPost": 1,
+    "logGet": 32,
+    "actorGet": 16,
+    "verify": 0
+   }
+  },
+  {
+   "delayMsPerResponse": 0,
+   "followerServers": 32,
+   "allVerifiedMs": {
+    "n": 5,
+    "mean": 221.949,
+    "sd": 194.266,
+    "min": 122.688,
+    "p50": 145.068,
+    "p90": 401.063,
+    "p95": 484.923,
+    "p99": 552.011,
+    "max": 568.783
+   },
+   "perServerMs": {
+    "n": 160,
+    "mean": 193.627,
+    "sd": 162.282,
+    "min": 70.864,
+    "p50": 117.562,
+    "p90": 524.486,
+    "p95": 550.663,
+    "p99": 566.046,
+    "max": 568.091
+   },
+   "validRate": 1,
+   "requestsToOldServer": {
+    "opsPost": 0,
+    "logGet": 64,
+    "actorGet": 0,
+    "verify": 0
+   },
+   "requestsToNewServer": {
+    "opsPost": 1,
+    "logGet": 64,
+    "actorGet": 32,
+    "verify": 0
+   }
+  },
+  {
+   "delayMsPerResponse": 25,
+   "followerServers": 1,
+   "allVerifiedMs": {
+    "n": 5,
+    "mean": 135.77,
+    "sd": 36.851,
+    "min": 115.264,
+    "p50": 119.562,
+    "p90": 171.527,
+    "p95": 186.337,
+    "p99": 198.184,
+    "max": 201.146
+   },
+   "perServerMs": {
+    "n": 5,
+    "mean": 135.759,
+    "sd": 36.85,
+    "min": 115.254,
+    "p50": 119.553,
+    "p90": 171.514,
+    "p95": 186.323,
+    "p99": 198.171,
+    "max": 201.133
+   },
+   "validRate": 1,
+   "requestsToOldServer": {
+    "opsPost": 1,
+    "logGet": 2,
+    "actorGet": 0,
+    "verify": 0
+   },
+   "requestsToNewServer": {
+    "opsPost": 1,
+    "logGet": 2,
+    "actorGet": 1,
+    "verify": 0
+   }
+  },
+  {
+   "delayMsPerResponse": 25,
+   "followerServers": 4,
+   "allVerifiedMs": {
+    "n": 5,
+    "mean": 128.474,
+    "sd": 7.361,
+    "min": 120.163,
+    "p50": 126.411,
+    "p90": 136.263,
+    "p95": 136.48,
+    "p99": 136.654,
+    "max": 136.697
+   },
+   "perServerMs": {
+    "n": 20,
+    "mean": 125.254,
+    "sd": 5.838,
+    "min": 116.975,
+    "p50": 123.342,
+    "p90": 133.039,
+    "p95": 135.305,
+    "p99": 136.408,
+    "max": 136.684
+   },
+   "validRate": 1,
+   "requestsToOldServer": {
+    "opsPost": 1,
+    "logGet": 8,
+    "actorGet": 0,
+    "verify": 0
+   },
+   "requestsToNewServer": {
+    "opsPost": 1,
+    "logGet": 8,
+    "actorGet": 4,
+    "verify": 0
+   }
+  },
+  {
+   "delayMsPerResponse": 25,
+   "followerServers": 16,
+   "allVerifiedMs": {
+    "n": 5,
+    "mean": 178.768,
+    "sd": 53.823,
+    "min": 147.484,
+    "p50": 154.987,
+    "p90": 230.436,
+    "p95": 252.425,
+    "p99": 270.016,
+    "max": 274.414
+   },
+   "perServerMs": {
+    "n": 80,
+    "mean": 166.589,
+    "sd": 47.319,
+    "min": 121.544,
+    "p50": 147.067,
+    "p90": 260.246,
+    "p95": 267.322,
+    "p99": 273.524,
+    "max": 274
+   },
+   "validRate": 1,
+   "requestsToOldServer": {
+    "opsPost": 1,
+    "logGet": 32,
+    "actorGet": 0,
+    "verify": 0
+   },
+   "requestsToNewServer": {
+    "opsPost": 1,
+    "logGet": 32,
+    "actorGet": 16,
+    "verify": 0
+   }
+  },
+  {
+   "delayMsPerResponse": 25,
+   "followerServers": 32,
+   "allVerifiedMs": {
+    "n": 5,
+    "mean": 289.261,
+    "sd": 196.18,
+    "min": 186.379,
+    "p50": 206.508,
+    "p90": 471.525,
+    "p95": 555.502,
+    "p99": 622.683,
+    "max": 639.478
+   },
+   "perServerMs": {
+    "n": 160,
+    "mean": 259.573,
+    "sd": 160.75,
+    "min": 133.509,
+    "p50": 191.427,
+    "p90": 567.12,
+    "p95": 597.798,
+    "p99": 630.588,
+    "max": 638.283
+   },
+   "validRate": 1,
+   "requestsToOldServer": {
+    "opsPost": 1,
+    "logGet": 64,
+    "actorGet": 0,
+    "verify": 0
+   },
+   "requestsToNewServer": {
+    "opsPost": 1,
+    "logGet": 64,
+    "actorGet": 32,
+    "verify": 0
+   }
+  }
+ ],
+ "e3_herd_seconds": 17.999,
+ "e4_gossip": [
+  {
+   "delayMsPerResponse": 0,
+   "servers": 4,
+   "topology": "full_mesh",
+   "reachedAllMs": {
+    "n": 10,
+    "mean": 21.529,
+    "sd": 15.678,
+    "min": 7.546,
+    "p50": 17.036,
+    "p90": 29.311,
+    "p95": 46.837,
+    "p99": 60.858,
+    "max": 64.363
+   },
+   "opsPostsPerUpdate": 13
+  },
+  {
+   "delayMsPerResponse": 0,
+   "servers": 8,
+   "topology": "full_mesh",
+   "reachedAllMs": {
+    "n": 10,
+    "mean": 41.035,
+    "sd": 41.023,
+    "min": 12.875,
+    "p50": 30.652,
+    "p90": 49.917,
+    "p95": 102.934,
+    "p99": 145.348,
+    "max": 155.951
+   },
+   "opsPostsPerUpdate": 57
+  },
+  {
+   "delayMsPerResponse": 0,
+   "servers": 8,
+   "topology": "sparse_k3",
+   "reachedAllMs": {
+    "n": 10,
+    "mean": 44.295,
+    "sd": 63.053,
+    "min": 17.813,
+    "p50": 23.629,
+    "p90": 55.58,
+    "p95": 139.212,
+    "p99": 206.118,
+    "max": 222.845
+   },
+   "opsPostsPerUpdate": 27
+  },
+  {
+   "delayMsPerResponse": 0,
+   "servers": 16,
+   "topology": "full_mesh",
+   "reachedAllMs": {
+    "n": 10,
+    "mean": 99.116,
+    "sd": 64.879,
+    "min": 47.704,
+    "p50": 72.076,
+    "p90": 149.72,
+    "p95": 209.414,
+    "p99": 257.17,
+    "max": 269.109
+   },
+   "opsPostsPerUpdate": 241
+  },
+  {
+   "delayMsPerResponse": 0,
+   "servers": 16,
+   "topology": "sparse_k3",
+   "reachedAllMs": {
+    "n": 10,
+    "mean": 80.247,
+    "sd": 79.517,
+    "min": 42.996,
+    "p50": 51.966,
+    "p90": 118.244,
+    "p95": 210.211,
+    "p99": 283.784,
+    "max": 302.177
+   },
+   "opsPostsPerUpdate": 51
+  },
+  {
+   "delayMsPerResponse": 0,
+   "servers": 32,
+   "topology": "full_mesh",
+   "reachedAllMs": {
+    "n": 10,
+    "mean": 326.926,
+    "sd": 237.25,
+    "min": 128.566,
+    "p50": 245.016,
+    "p90": 533.816,
+    "p95": 718.831,
+    "p99": 866.843,
+    "max": 903.846
+   },
+   "opsPostsPerUpdate": 867
+  },
+  {
+   "delayMsPerResponse": 0,
+   "servers": 32,
+   "topology": "sparse_k3",
+   "reachedAllMs": {
+    "n": 10,
+    "mean": 231.485,
+    "sd": 312.686,
+    "min": 97.572,
+    "p50": 130.589,
+    "p90": 323.837,
+    "p95": 719.042,
+    "p99": 1035.205,
+    "max": 1114.246
+   },
+   "opsPostsPerUpdate": 111
+  },
+  {
+   "delayMsPerResponse": 25,
+   "servers": 4,
+   "topology": "full_mesh",
+   "reachedAllMs": {
+    "n": 10,
+    "mean": 86.953,
+    "sd": 31.959,
+    "min": 57.961,
+    "p50": 91.505,
+    "p90": 103.687,
+    "p95": 133.303,
+    "p99": 156.995,
+    "max": 162.919
+   },
+   "opsPostsPerUpdate": 13
+  },
+  {
+   "delayMsPerResponse": 25,
+   "servers": 8,
+   "topology": "full_mesh",
+   "reachedAllMs": {
+    "n": 10,
+    "mean": 120.762,
+    "sd": 32.01,
+    "min": 104.753,
+    "p50": 110.749,
+    "p90": 127.476,
+    "p95": 169.249,
+    "p99": 202.668,
+    "max": 211.022
+   },
+   "opsPostsPerUpdate": 57
+  },
+  {
+   "delayMsPerResponse": 25,
+   "servers": 8,
+   "topology": "sparse_k3",
+   "reachedAllMs": {
+    "n": 10,
+    "mean": 113.181,
+    "sd": 47.698,
+    "min": 92.034,
+    "p50": 98.438,
+    "p90": 121.274,
+    "p95": 184.8,
+    "p99": 235.621,
+    "max": 248.326
+   },
+   "opsPostsPerUpdate": 27
+  },
+  {
+   "delayMsPerResponse": 25,
+   "servers": 16,
+   "topology": "full_mesh",
+   "reachedAllMs": {
+    "n": 10,
+    "mean": 178.3,
+    "sd": 72.842,
+    "min": 131.454,
+    "p50": 148.002,
+    "p90": 241.363,
+    "p95": 305.892,
+    "p99": 357.515,
+    "max": 370.421
+   },
+   "opsPostsPerUpdate": 241
+  },
+  {
+   "delayMsPerResponse": 25,
+   "servers": 16,
+   "topology": "sparse_k3",
+   "reachedAllMs": {
+    "n": 10,
+    "mean": 189.419,
+    "sd": 121.078,
+    "min": 131.375,
+    "p50": 143.928,
+    "p90": 220.974,
+    "p95": 375.287,
+    "p99": 498.737,
+    "max": 529.599
+   },
+   "opsPostsPerUpdate": 51
+  },
+  {
+   "delayMsPerResponse": 25,
+   "servers": 32,
+   "topology": "full_mesh",
+   "reachedAllMs": {
+    "n": 10,
+    "mean": 388.695,
+    "sd": 156.317,
+    "min": 216.787,
+    "p50": 356.698,
+    "p90": 588.225,
+    "p95": 589.742,
+    "p99": 590.955,
+    "max": 591.258
+   },
+   "opsPostsPerUpdate": 983.5
+  },
+  {
+   "delayMsPerResponse": 25,
+   "servers": 32,
+   "topology": "sparse_k3",
+   "reachedAllMs": {
+    "n": 10,
+    "mean": 333.072,
+    "sd": 321.133,
+    "min": 208.512,
+    "p50": 228.082,
+    "p90": 401.854,
+    "p95": 822.609,
+    "p99": 1159.213,
+    "max": 1243.364
+   },
+   "opsPostsPerUpdate": 111
+  }
+ ],
+ "e4_gossip_seconds": 73.265,
+ "e5_storage": [
+  {
+   "identities": 1000,
+   "opsPerIdentity": 2,
+   "diskMB": 2.099,
+   "bytesPerIdentity": 2201.471,
+   "ingestPerIdentityMs": 3.111,
+   "restartLoadMs": 72.019,
+   "knownAfterRestart": 1000
+  },
+  {
+   "identities": 10000,
+   "opsPerIdentity": 2,
+   "diskMB": 21.052,
+   "bytesPerIdentity": 2207.472,
+   "ingestPerIdentityMs": 2.91,
+   "restartLoadMs": 428.939,
+   "knownAfterRestart": 10000
+  },
+  {
+   "identities": 30000,
+   "opsPerIdentity": 2,
+   "diskMB": 63.283,
+   "bytesPerIdentity": 2211.908,
+   "ingestPerIdentityMs": 2.708,
+   "restartLoadMs": 1412.76,
+   "knownAfterRestart": 30000
+  }
+ ],
+ "e5_storage_seconds": 115.403,
+ "proxy": {
+  "results": [
+   {
+    "case": "P1_get_actor",
+    "via": "direct",
+    "concurrency": 1,
+    "throughput": 4153.744,
+    "p50": 0.166,
+    "p95": 0.506,
+    "p99": 0.82,
+    "errorRate": 0,
+    "proxyCpuPercent": null,
+    "proxyRssPeakMB": null
+   },
+   {
+    "case": "P1_get_actor",
+    "via": "proxy",
+    "concurrency": 1,
+    "throughput": 1038.006,
+    "p50": 0.922,
+    "p95": 1.411,
+    "p99": 2.935,
+    "errorRate": 0,
+    "proxyCpuPercent": 34.483,
+    "proxyRssPeakMB": 79.734
+   },
+   {
+    "case": "P1_get_actor",
+    "via": "direct",
+    "concurrency": 32,
+    "throughput": 10346.993,
+    "p50": 2.449,
+    "p95": 6.827,
+    "p99": 8.722,
+    "errorRate": 0,
+    "proxyCpuPercent": null,
+    "proxyRssPeakMB": null
+   },
+   {
+    "case": "P1_get_actor",
+    "via": "proxy",
+    "concurrency": 32,
+    "throughput": 6920.053,
+    "p50": 4.083,
+    "p95": 9.441,
+    "p99": 12.19,
+    "errorRate": 0,
+    "proxyCpuPercent": 64.427,
+    "proxyRssPeakMB": 103.109
+   },
+   {
+    "case": "P2_get_api",
+    "via": "direct",
+    "concurrency": 1,
+    "throughput": 5009.502,
+    "p50": 0.14,
+    "p95": 0.424,
+    "p99": 0.774,
+    "errorRate": 0,
+    "proxyCpuPercent": null,
+    "proxyRssPeakMB": null
+   },
+   {
+    "case": "P2_get_api",
+    "via": "proxy",
+    "concurrency": 1,
+    "throughput": 1262.5,
+    "p50": 0.766,
+    "p95": 1.217,
+    "p99": 2.141,
+    "errorRate": 0,
+    "proxyCpuPercent": 32.254,
+    "proxyRssPeakMB": 103.234
+   },
+   {
+    "case": "P2_get_api",
+    "via": "direct",
+    "concurrency": 32,
+    "throughput": 11087.319,
+    "p50": 2.267,
+    "p95": 6.68,
+    "p99": 8.414,
+    "errorRate": 0,
+    "proxyCpuPercent": null,
+    "proxyRssPeakMB": null
+   },
+   {
+    "case": "P2_get_api",
+    "via": "proxy",
+    "concurrency": 32,
+    "throughput": 7881.167,
+    "p50": 3.455,
+    "p95": 8.68,
+    "p99": 11.392,
+    "errorRate": 0,
+    "proxyCpuPercent": 60.739,
+    "proxyRssPeakMB": 105.859
+   },
+   {
+    "case": "P3_inbox_create",
+    "via": "direct",
+    "concurrency": 1,
+    "throughput": 2591.667,
+    "p50": 0.308,
+    "p95": 0.699,
+    "p99": 1.646,
+    "errorRate": 0,
+    "proxyCpuPercent": null,
+    "proxyRssPeakMB": null
+   },
+   {
+    "case": "P3_inbox_create",
+    "via": "proxy",
+    "concurrency": 1,
+    "throughput": 921.167,
+    "p50": 1.016,
+    "p95": 1.519,
+    "p99": 3.242,
+    "errorRate": 0,
+    "proxyCpuPercent": 31.748,
+    "proxyRssPeakMB": 108.109
+   },
+   {
+    "case": "P3_inbox_create",
+    "via": "direct",
+    "concurrency": 32,
+    "throughput": 6218.391,
+    "p50": 4.129,
+    "p95": 10.018,
+    "p99": 13.139,
+    "errorRate": 0,
+    "proxyCpuPercent": null,
+    "proxyRssPeakMB": null
+   },
+   {
+    "case": "P3_inbox_create",
+    "via": "proxy",
+    "concurrency": 32,
+    "throughput": 5408.394,
+    "p50": 5.011,
+    "p95": 11.249,
+    "p99": 15.004,
+    "errorRate": 0,
+    "proxyCpuPercent": 56.669,
+    "proxyRssPeakMB": 109.234
+   },
+   {
+    "case": "P4_move_valid",
+    "via": "direct",
+    "concurrency": 1,
+    "throughput": 2610.138,
+    "p50": 0.295,
+    "p95": 0.717,
+    "p99": 1.397,
+    "errorRate": 0,
+    "proxyCpuPercent": null,
+    "proxyRssPeakMB": null
+   },
+   {
+    "case": "P4_move_valid",
+    "via": "proxy",
+    "concurrency": 1,
+    "throughput": 89.256,
+    "p50": 11.03,
+    "p95": 14.804,
+    "p99": 17.98,
+    "errorRate": 0,
+    "proxyCpuPercent": 85.065,
+    "proxyRssPeakMB": 146.531
+   },
+   {
+    "case": "P4_move_valid",
+    "via": "direct",
+    "concurrency": 32,
+    "throughput": 5684.553,
+    "p50": 4.403,
+    "p95": 11.536,
+    "p99": 15.876,
+    "errorRate": 0,
+    "proxyCpuPercent": null,
+    "proxyRssPeakMB": null
+   },
+   {
+    "case": "P4_move_valid",
+    "via": "proxy",
+    "concurrency": 32,
+    "throughput": 122.79,
+    "p50": 250.022,
+    "p95": 306.323,
+    "p99": 337.97,
+    "errorRate": 0,
+    "proxyCpuPercent": 101.34,
+    "proxyRssPeakMB": 172.781
+   },
+   {
+    "case": "P5_move_forged",
+    "via": "proxy",
+    "concurrency": 1,
+    "throughput": 142,
+    "p50": 6.878,
+    "p95": 9.839,
+    "p99": 12.626,
+    "errorRate": 0,
+    "proxyCpuPercent": 80.399,
+    "proxyRssPeakMB": 182.906
+   },
+   {
+    "case": "P5_move_forged",
+    "via": "proxy",
+    "concurrency": 32,
+    "throughput": 218.648,
+    "p50": 143.103,
+    "p95": 181.603,
+    "p99": 215.085,
+    "errorRate": 0,
+    "proxyCpuPercent": 99.551,
+    "proxyRssPeakMB": 190.359
+   },
+   {
+    "case": "P6_move_no_did",
+    "via": "proxy",
+    "concurrency": 1,
+    "throughput": 371.938,
+    "p50": 2.542,
+    "p95": 3.624,
+    "p99": 6.768,
+    "errorRate": 0,
+    "proxyCpuPercent": 55.064,
+    "proxyRssPeakMB": 190.609
+   },
+   {
+    "case": "P6_move_no_did",
+    "via": "proxy",
+    "concurrency": 32,
+    "throughput": 967.194,
+    "p50": 31.999,
+    "p95": 46.017,
+    "p99": 51.847,
+    "errorRate": 0,
+    "proxyCpuPercent": 95.255,
+    "proxyRssPeakMB": 198.785
+   }
+  ],
+  "checks": {
+   "forgedStatus": 403,
+   "validStatus": 202
+  }
+ },
+ "proxy_seconds": 475.862,
+ "gotosocial": {
+  "followers": 20,
+  "reps": 3,
+  "durationMs": 8000,
+  "g1": [
+   {
+    "case": "actor_get",
+    "via": "direct",
+    "concurrency": 1,
+    "throughput": 726.625,
+    "p50": 1.27,
+    "p95": 1.723,
+    "p99": 2.751,
+    "errorRate": 0
+   },
+   {
+    "case": "actor_get",
+    "via": "proxy",
+    "concurrency": 1,
+    "throughput": 488.125,
+    "p50": 1.956,
+    "p95": 2.506,
+    "p99": 3.857,
+    "errorRate": 0
+   },
+   {
+    "case": "actor_get",
+    "via": "direct",
+    "concurrency": 16,
+    "throughput": 1526.875,
+    "p50": 9.689,
+    "p95": 17.586,
+    "p99": 22.874,
+    "errorRate": 0
+   },
+   {
+    "case": "actor_get",
+    "via": "proxy",
+    "concurrency": 16,
+    "throughput": 1754,
+    "p50": 8.141,
+    "p95": 15.867,
+    "p99": 22.344,
+    "errorRate": 0
+   },
+   {
+    "case": "webfinger",
+    "via": "direct",
+    "concurrency": 1,
+    "throughput": 1960.875,
+    "p50": 0.458,
+    "p95": 0.685,
+    "p99": 0.987,
+    "errorRate": 0
+   },
+   {
+    "case": "webfinger",
+    "via": "proxy",
+    "concurrency": 1,
+    "throughput": 851.5,
+    "p50": 1.089,
+    "p95": 1.487,
+    "p99": 2.352,
+    "errorRate": 0
+   },
+   {
+    "case": "webfinger",
+    "via": "direct",
+    "concurrency": 16,
+    "throughput": 9498.375,
+    "p50": 1.355,
+    "p95": 3.888,
+    "p99": 5.818,
+    "errorRate": 0
+   },
+   {
+    "case": "webfinger",
+    "via": "proxy",
+    "concurrency": 16,
+    "throughput": 4459.5,
+    "p50": 3.335,
+    "p95": 6.405,
+    "p99": 8.139,
+    "errorRate": 0
+   },
+   {
+    "case": "instance_api",
+    "via": "direct",
+    "concurrency": 1,
+    "throughput": 1346.75,
+    "p50": 0.697,
+    "p95": 0.896,
+    "p99": 1.102,
+    "errorRate": 0
+   },
+   {
+    "case": "instance_api",
+    "via": "proxy",
+    "concurrency": 1,
+    "throughput": 770.5,
+    "p50": 1.228,
+    "p95": 1.555,
+    "p99": 2.14,
+    "errorRate": 0
+   },
+   {
+    "case": "instance_api",
+    "via": "direct",
+    "concurrency": 16,
+    "throughput": 3874.625,
+    "p50": 2.918,
+    "p95": 11.654,
+    "p99": 18.991,
+    "errorRate": 0
+   },
+   {
+    "case": "instance_api",
+    "via": "proxy",
+    "concurrency": 16,
+    "throughput": 2755.25,
+    "p50": 5.182,
+    "p95": 12.111,
+    "p99": 16.813,
+    "errorRate": 0
+   }
+  ],
+  "g2": {
+   "runs": [
+    {
+     "rep": 0,
+     "kind": "did",
+     "followers": 20,
+     "completed": true,
+     "moveApiMs": 134,
+     "allFollowersMovedMs": 1014
+    },
+    {
+     "rep": 0,
+     "kind": "no_did",
+     "followers": 20,
+     "completed": true,
+     "moveApiMs": 129,
+     "allFollowersMovedMs": 551
+    },
+    {
+     "rep": 1,
+     "kind": "did",
+     "followers": 20,
+     "completed": true,
+     "moveApiMs": 125,
+     "allFollowersMovedMs": 546
+    },
+    {
+     "rep": 1,
+     "kind": "no_did",
+     "followers": 20,
+     "completed": true,
+     "moveApiMs": 123,
+     "allFollowersMovedMs": 538
+    },
+    {
+     "rep": 2,
+     "kind": "did",
+     "followers": 20,
+     "completed": true,
+     "moveApiMs": 124,
+     "allFollowersMovedMs": 548
+    },
+    {
+     "rep": 2,
+     "kind": "no_did",
+     "followers": 20,
+     "completed": true,
+     "moveApiMs": 120,
+     "allFollowersMovedMs": 571
+    }
+   ],
+   "summary": {
+    "did": {
+     "n": 3,
+     "mean": 702.667,
+     "sd": 269.624,
+     "min": 546,
+     "p50": 548,
+     "p90": 920.8,
+     "p95": 967.4,
+     "p99": 1004.68,
+     "max": 1014
+    },
+    "no_did": {
+     "n": 3,
+     "mean": 553.333,
+     "sd": 16.623,
+     "min": 538,
+     "p50": 551,
+     "p90": 567,
+     "p95": 569,
+     "p99": 570.6,
+     "max": 571
+    }
+   }
+  },
+  "notes": [
+   "g1 from a separate run with signed GETs (GoToSocial refuses unsigned actor fetches); alice has no DID there, so no statement is injected",
+   "g2 polls the new account follower list every 200 ms, so times are rounded up to that"
+  ]
+ }
+}
