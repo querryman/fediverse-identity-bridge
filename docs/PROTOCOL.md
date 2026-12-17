@@ -1,0 +1,85 @@
+# Account Migration Bridge protocol, v2 (draft)
+
+This is the protocol in `lib/protocol/`. It replaces the thesis-era credential
+format checked by `bridge.js` (v1). Run `npm run test:protocol` for the test
+suite, and `npm run test:legacy-attacks` for the attacks that succeed against v1.
+
+## Goal
+
+A user can move an ActivityPub account from one server to another. Any server
+can check for itself that the account's owner authorised the move. This works
+with no blockchain, no central directory and no trusted bridge, and it still
+works when the old server is offline or hostile.
+
+## Building blocks
+
+| Piece | What it is | File |
+| --- | --- | --- |
+| Proofs | W3C Data Integrity, cryptosuite `eddsa-jcs-2022` (Ed25519 over RFC 8785 JCS). Matches the W3C test vectors byte for byte. | `proof.js`, `jcs.js` |
+| Keys | Ed25519, exchanged only as `did:key`. There is no key registry that could be overwritten. | `keys.js` |
+| Identity | `did:amb:<multibase sha-256 of the genesis operation>`. It is self-certifying, so nobody can register it. | `log.js` |
+| Operation log | Signed, hash-linked operations: `create`, `move`, `rotate`, `recover`. | `log.js` |
+| Actor binding | A FEP-c390 `VerifiableIdentityStatement` in the actor document's `attachment`, linking the actor to the DID. | `binding.js` |
+| Move check | A pure function every server runs locally. | `verify-move.js` |
+| User side | Holds the keys and writes operations. | `identity.js`, `scripts/identity-cli.js` |
+
+## Keys and custody
+
+- The **signing key** lives on the user's device. It signs moves, rotations and identity statements.
+- The **recovery key** is generated once and kept offline. It signs only `recover` operations.
+- Servers never hold either secret.
+
+## Operation log
+
+Every operation carries `did`, `seq` (parent + 1), `prev` (hash of the parent
+operation), `action`, `created` and an `eddsa-jcs-2022` proof. The hash is
+SHA-256 over the JCS form of the whole signed operation.
+
+| Action | Fields | Must be signed by | Effect |
+| --- | --- | --- | --- |
+| `create` | `signingKey`, `recoveryKey`, `actor` | its own `signingKey` | Genesis. The DID is its hash. |
+| `move` | `from` (must be the current actor), `to` | current signing key | Changes the actor. |
+| `rotate` | `signingKey` | current signing key | Replaces the signing key. |
+| `recover` | `signingKey`, optional `recoveryKey`, optional `actor` | current recovery key | Replaces the keys and can reset the actor. |
+
+**Forks.** A fork is two valid operations with the same parent.
+- If exactly one of them is a `recover`, the recovery branch wins.
+- Otherwise the identity is *equivocated* and frozen at the fork point until the owner publishes a `recover` there.
+
+A thief holding only the signing key therefore can never produce the winning branch.
+
+**Order independence.** Servers can gather operations from anywhere, in any
+order and with duplicates, and every server computes the same state.
+
+## Verifying a move (`verifyMove`)
+
+A follower's server accepts "`from` moved to `to`" only if all of these hold:
+
+1. The DID's log resolves with status `ok`.
+2. The **old actor document** binds `from` to the DID. This server cached that document when the old server was online, for example when it first followed the account. Because the statement is signed, the cached copy stays verifiable after the old server disappears.
+3. The **new actor document** binds `to` to the DID. The new server is the one announcing the move, so it is online.
+4. Both statements are signed by a signing key on the log's canonical branch.
+5. `from` appears in the log's history and the log's current actor is `to`. A replayed old move is reported as `not_current_actor`.
+
+No step uses the network, a shared registry or a bridge's opinion.
+
+## Threat model
+
+| Threat | Outcome |
+| --- | --- |
+| Attacker signs a move of someone else's account with their own key | Rejected: their DID is not bound by the victim's actor document (A1, A1b). |
+| Overwriting a DID's key in a registry | Not possible: no registry exists, and keys come from `did:key` (A2). |
+| Unsigned or tampered operations | Rejected (A3, A4, A14). |
+| Replaying an old move | Rejected as superseded (A5). |
+| Origin server offline | Verification still works from the cached actor document and the log. |
+| Origin server hostile | It never holds the user's keys, so it cannot sign moves. It can refuse to serve the log, but other servers hold copies. |
+| Signing key stolen | The thief can act until the owner notices. A `recover` with the offline key at the fork point undoes the thief's branch on every server that sees it (A7, A8). |
+| Signing key used to sign two conflicting moves | Identity frozen until recovery (A6). The thief can cause this denial of service but cannot win. |
+| Recovery key stolen | Not defended. The recovery key must be kept offline. |
+| A server hides the owner's recovery operation | Detectable once any copy reaches a verifier. Gossiping logs between servers is phase 2 work. |
+
+## Not done yet (later phases)
+
+- **Phase 2:** turn `bridge.js` into a sidecar that stores and gossips logs and serves `verifyMove` locally. Remove `/register` and unsigned `/migrate`, and retire the Redis TTL.
+- **Phase 3:** emit and accept ActivityPub `Move` with `alsoKnownAs`/`movedTo`, and test against a real server in Docker.
+- **Phase 4:** redo the evaluation.
