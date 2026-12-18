@@ -16,7 +16,8 @@ front.listen(Number(process.env.PORT || 0), '127.0.0.1', () => {
     dataDir: fs.mkdtempSync(path.join(os.tmpdir(), 'amb-bench-proxy-')),
     peers: (process.env.AMB_PEERS || '').split(',').filter(Boolean),
     allowInsecure: true,
-    enforceMoves: process.env.AMB_ENFORCE_MOVES !== '0'
+    enforceMoves: process.env.AMB_ENFORCE_MOVES !== '0',
+    ...require('./profiles')(process.env.BENCH_PROFILE)
   });
   front.on('request', handler);
   console.log(`READY ${front.address().port}`);

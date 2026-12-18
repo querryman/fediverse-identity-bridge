@@ -14,7 +14,8 @@ const { opHash, validOperations, DID_PREFIX } = require('../lib/protocol/log');
 const MAX_SNAPSHOTS_PER_ACTOR = 20;
 
 class Store {
-  constructor(dir) {
+  constructor(dir, { skipKnown = true } = {}) {
+    this.skipKnown = skipKnown;
     this.dir = dir;
     fs.mkdirSync(dir, { recursive: true });
     this.opsFile = path.join(dir, 'operations.jsonl');
@@ -80,6 +81,11 @@ class Store {
   async addOps(did, ops) {
     if (typeof did !== 'string' || !did.startsWith(DID_PREFIX)) throw new Error('bad did');
     const existing = this.logs.get(did) || new Map();
+    if (this.skipKnown) {
+      // Already-stored operations need no second signature check.
+      ops = (ops || []).filter(op => { try { return !existing.has(opHash(op)); } catch { return true; } });
+      if (ops.length === 0) return [];
+    }
     const valid = validOperations(did, [...existing.values(), ...(ops || [])]);
     const added = [];
     for (const [h, op] of valid) {

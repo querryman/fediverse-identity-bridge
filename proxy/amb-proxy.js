@@ -22,6 +22,7 @@ const https = require('https');
 const express = require('express');
 const { createSidecar } = require('../sidecar/router');
 const { statementsFromActorDocument } = require('../lib/protocol');
+const { RateLimiter } = require('../sidecar/guard');
 
 const MAX_BODY = 2 * 1024 * 1024;
 const ACTOR_TYPES = new Set(['Person', 'Service', 'Application', 'Group', 'Organization']);
@@ -39,6 +40,14 @@ const idOf = x => (typeof x === 'string' ? x : x && typeof x.id === 'string' ? x
  * @param {boolean} [opts.enforceMoves=true]  block Moves the DID log does not support
  * @param {boolean} [opts.allowInsecure]
  * @param {string} [opts.webhook]
+ * @param {object|false} [opts.moveRateLimit]  Moves accepted per sending server: { perSecond, burst }.
+ *                                       Beyond it the proxy answers 429; senders retry later.
+ * @param {object|false} [opts.accountMoveRateLimit]  Moves accepted per old account (the Move's object),
+ *                                       whoever sends them: { perSecond, burst }. A real account moves rarely;
+ *                                       this stops senders that rotate their names from all hitting one account.
+ * @param {string|boolean} [opts.trustProxy]   which hops may set X-Forwarded-For (express syntax);
+ *                                       default: loopback and private networks (a TLS terminator in front)
+ * Other options (caching, gossip fanout, rate limits, concurrency) go to the sidecar; see sidecar/router.js.
  */
 function createAmbProxy(opts) {
   const { upstream, publicOrigin, enforceMoves = true } = opts;
@@ -70,16 +79,30 @@ function createAmbProxy(opts) {
   }
 
   const sidecar = createSidecar({ ...opts, publicOrigin, verifyLocalAccount });
+  const moveLimiter = opts.moveRateLimit === false ? null : new RateLimiter(opts.moveRateLimit || { perSecond: 2, burst: 20 });
+  const accountLimiter = opts.accountMoveRateLimit === false || opts.moveRateLimit === false ? null : new RateLimiter(opts.accountMoveRateLimit || { perSecond: 0.5, burst: 10 });
   const ambApp = express();
+  ambApp.set('trust proxy', opts.trustProxy === undefined ? 'loopback, linklocal, uniquelocal' : opts.trustProxy);
   ambApp.use('/amb', sidecar.router);
 
   const lastObserved = new Map();
-  const stats = { movesVerified: 0, movesBlocked: 0, movesPassedNoDid: 0, statementsInjected: 0 };
+  const stats = { movesVerified: 0, movesBlocked: 0, movesPassedNoDid: 0, movesRateLimited: 0, movesDeferred: 0, statementsInjected: 0 };
+
+  // Who is sending: the host in the HTTP signature's keyId if there is one,
+  // else the client address. Not yet authenticated (the server checks the
+  // signature later), so it only decides whose budget a Move is charged to.
+  function senderKey(req) {
+    const m = /keyId="([^"]+)"/.exec(req.headers.signature || '');
+    if (m) { try { return 'key:' + new URL(m[1]).host; } catch { /* fall through */ } }
+    const fwd = (req.headers['x-forwarded-for'] || '').split(',')[0].trim();
+    return 'ip:' + (fwd || req.socket.remoteAddress || 'unknown');
+  }
 
   function observeInBackground(actorId) {
     if (!actorId || actorId.startsWith(publicOrigin + '/')) return;
     const last = lastObserved.get(actorId) || 0;
     if (Date.now() - last < OBSERVE_INTERVAL_MS) return;
+    if (lastObserved.size > 50000) lastObserved.clear();
     lastObserved.set(actorId, Date.now());
     sidecar.observeActor(actorId).catch(() => lastObserved.delete(actorId));
   }
@@ -111,6 +134,10 @@ function createAmbProxy(opts) {
       if (last.valid) {
         stats.movesVerified++;
         return { header: `verified ${did}` };
+      }
+      if (last.reason === 'busy') {
+        stats.movesDeferred++;
+        return { status: 503, retryAfter: 5, body: { error: 'busy_try_later' } };
       }
     }
     if (!enforceMoves) return { header: `failed ${last.reason}` };
@@ -185,9 +212,18 @@ function createAmbProxy(opts) {
       if (activity && typeof activity === 'object') {
         observeInBackground(idOf(activity.actor));
         if (activity.type === 'Move') {
+          const wait = (moveLimiter ? moveLimiter.take(senderKey(req)) : 0) || (accountLimiter ? accountLimiter.take(String(idOf(activity.object))) : 0);
+          if (wait) {
+            stats.movesRateLimited++;
+            res.writeHead(429, { 'Content-Type': 'application/json', 'Retry-After': String(wait) });
+            res.end(JSON.stringify({ error: 'rate_limited', retryAfter: wait }));
+            return;
+          }
           const decision = await checkMove(activity).catch(e => ({ header: `error ${e.message}` }));
           if (decision && decision.status) {
-            res.writeHead(decision.status, { 'Content-Type': 'application/json', 'X-AMB-Move': 'blocked' });
+            const h = { 'Content-Type': 'application/json', 'X-AMB-Move': decision.status === 403 ? 'blocked' : 'deferred' };
+            if (decision.retryAfter) h['Retry-After'] = String(decision.retryAfter);
+            res.writeHead(decision.status, h);
             res.end(JSON.stringify(decision.body));
             return;
           }

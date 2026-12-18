@@ -15,7 +15,8 @@ const { createSidecar } = require('../../sidecar/router');
 const delay = Number(process.env.BENCH_DELAY_MS || 0);
 const peers = (process.env.AMB_PEERS || '').split(',').filter(Boolean);
 const dataDir = process.env.AMB_DATA_DIR || fs.mkdtempSync(path.join(os.tmpdir(), 'amb-bench-'));
-const { router } = createSidecar({ dataDir, peers, allowInsecure: true, timeoutMs: Number(process.env.AMB_TIMEOUT_MS || 3000) });
+const profile = require('./profiles')(process.env.BENCH_PROFILE);
+const { router } = createSidecar({ dataDir, peers, allowInsecure: true, timeoutMs: Number(process.env.AMB_TIMEOUT_MS || 3000), ...profile });
 const actors = new Map();
 const counters = { opsPost: 0, logGet: 0, actorGet: 0, verify: 0 };
 

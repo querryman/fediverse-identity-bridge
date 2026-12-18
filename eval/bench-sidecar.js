@@ -183,7 +183,7 @@ async function e4({ sizes = [4, 8, 16, 32], delays = [0, 25], reps = 10 } = {}) 
         const nodes = c.nodes;
         if (topology === 'full_mesh') await fullMesh(nodes);
         else { const adj = sparsePeers(N, 3); await Promise.all(nodes.map((n, i) => setPeers(n, adj[i].map(j => nodes[j])))); }
-        const times = [], msgs = [];
+        const times = [], msgs = [], coverage = [];
         for (let r = 0; r < reps; r++) {
           const { identity } = Identity.create({ actor: `${nodes[0].origin}/users/g${r}` });
           identity.move(`https://elsewhere.example/users/g${r}`);
@@ -197,17 +197,18 @@ async function e4({ sizes = [4, 8, 16, 32], delays = [0, 25], reps = 10 } = {}) 
               const ops = await fetch(`${n.origin}/amb/did/${enc}/log`, { headers: { 'x-bench': '1' } }).then(x => x.json());
               if (ops.length === identity.ops.length) pending.delete(n);
             }));
-            if (msSince(t) > 30000) break;
+            if (msSince(t) > 5000) break;
             if (pending.size) await sleep(5);
           }
-          times.push(msSince(t));
+          coverage.push((N - 1 - pending.size) / (N - 1));
+          if (pending.size === 0) times.push(msSince(t));
           await sleep(200 + delay * 4); // let stragglers finish before counting
           const counts = await Promise.all(nodes.map(n => get(`${n.origin}/_bench/counters`)));
           msgs.push(counts.reduce((a, x) => a + x.opsPost, 0));
         }
         await c.stop();
-        out.push({ delayMsPerResponse: delay, servers: N, topology, reachedAllMs: summarize(times, { ci: false }), opsPostsPerUpdate: summarize(msgs, { ci: false }).p50 });
-        console.error(`E4 delay=${delay} N=${N} ${topology}: ${out.at(-1).reachedAllMs.p50.toFixed(1)}ms, ${out.at(-1).opsPostsPerUpdate} pushes`);
+        out.push({ delayMsPerResponse: delay, servers: N, topology, reachedAllMs: times.length ? summarize(times, { ci: false }) : null, runsReachingAll: `${times.length}/${reps}`, meanCoverage: coverage.reduce((a, b) => a + b, 0) / coverage.length, opsPostsPerUpdate: summarize(msgs, { ci: false }).p50 });
+        console.error(`E4 delay=${delay} N=${N} ${topology}: ${out.at(-1).reachedAllMs ? out.at(-1).reachedAllMs.p50.toFixed(1) : '-'}ms, reached all ${out.at(-1).runsReachingAll}, ${out.at(-1).opsPostsPerUpdate} pushes`);
       }
     }
   }

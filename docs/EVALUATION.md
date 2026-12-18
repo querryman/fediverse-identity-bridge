@@ -133,3 +133,56 @@ In the NFIB credential, 1,152 of 1,631 changes to `oldActor`/`newActor` were acc
 - **Simulated network latency.** It is added at the application level, not with packet-level emulation, so there is no packet loss or bandwidth limit.
 - **GoToSocial only.** No Mastodon. GoToSocial used SQLite and ran 3 repetitions with 20 followers on one follower server. The migration time is polled every 200 ms.
 - **Stand-in upstream.** Its responses are deliberately cheap, so the proxy's relative overhead there is an upper bound.
+
+## Load protection: before and after
+
+Phase 4 found that one server can be kept busy by a flood of forged Moves, and that gossip messages grow as O(N²). The fixes are described in `docs/PROTOCOL.md` under "Load protection". Results are in `eval/results/hardening-2026-12-18T10-21-35/` (`REPORT.md`, `results.json`). To reproduce them, run `node eval/run-hardening.js`.
+
+"Before" is the phase 4 behaviour, turned on through options in the same code: no caches, no limits, gossip to every peer. "After" is the new default. 3 runs of 10 s each.
+
+### A flood of forged Moves
+
+One attacker sends forged Moves of a DID-bound account over 32 connections. During the flood:
+- a bystander fetches actor documents;
+- the attacked account and another account each send a genuine Move every 2.5 s.
+
+| Attack | Before | After |
+| --- | --- | --- |
+| Proxy CPU | 101–105% (one core saturated) | 27–29% |
+| Bystander actor fetch, p99 | 69–88 ms | 14–18 ms |
+| Genuine Move of another account | 12/12 accepted, p50 152–261 ms | 12/12 accepted, p50 16–19 ms |
+| Genuine Move of the attacked account | 12/12 accepted, p50 169–249 ms | 0–1/12 accepted. The rest got 429, so it is retried after the flood. |
+| Forged Moves forwarded | 0 | 0 |
+| How the attacker was answered | 270–365/s, each answer a full check (403) | 5,700–6,900/s, almost all 429 without any check |
+
+The three attack variants were:
+- the same forged target each time;
+- a new target each time;
+- a new target and a new sender name each time.
+
+All three behave the same after the change, because the per-account limit and the server-wide budget do not depend on the sender's name. The cost is the trade-off in the last rows: the attacked account's own migration waits until the flood stops.
+
+### Ordinary verification
+
+| | Before | After |
+| --- | --- | --- |
+| Verify a move, follower's server, loopback (p50) | 8.7 ms | 6.4 ms |
+| Same, first contact | 12.6 ms | 10.2 ms |
+| Same, 25 ms per response | 112.6 ms | 111.1 ms (network-bound) |
+| Same valid move checked repeatedly, 16 concurrent | 234 req/s, p99 93 ms | 3,076 req/s, p99 13 ms. Simultaneous identical checks share one run. A yes is never reused afterwards. |
+| Proxy: valid Move, 32 concurrent | 123 req/s (phase 4) | 3,747 req/s |
+| Proxy: forged Move, 32 concurrent | 219 req/s (phase 4) | 7,092 req/s |
+
+For requests that pass through, the proxy adds 0.2–0.3 ms at p50 for a single request. The phase 4 run measured 0.6–0.8 ms, but the pass-through path did not change, so the difference is most likely run-to-run noise.
+
+### Gossip
+
+| Servers (full mesh) | Pushes per update, before | Pushes per update, after | Time for every server to get it (p50, no added delay), before | After |
+| --- | --- | --- | --- | --- |
+| 8 | 50 | 22 | 25 ms | 22 ms |
+| 16 | 226 | 46 | 61 ms | 42 ms |
+| 32 | 889 | 94 | 230 ms | 90 ms |
+
+With 25 ms per response, 32 servers went from 326 ms to 147 ms.
+
+Relaying to 2 random peers is not guaranteed to reach everyone. In one sparse 32-server setup (3 peers each), 3 of 10 updates had not reached 1% of the servers within 5 s. This does not affect correctness, because a server checking a move pulls from its peers itself. Operators who want full coverage from push alone can raise `gossipFanout`.

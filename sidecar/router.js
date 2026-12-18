@@ -21,6 +21,7 @@ const net = require('net');
 const { Store } = require('./store');
 const { resolveLog, verifyMove, statementsFromActorDocument, verifyIdentityStatement, DID_PREFIX } = require('../lib/protocol');
 const { createInstanceActor } = require('./instance-actor');
+const { RateLimiter, Limiter, TtlCache, singleFlight } = require('./guard');
 
 const VERSION = '2.0.0-draft';
 const MAX_BODY = 512 * 1024;
@@ -45,9 +46,51 @@ function isPrivateHost(hostname) {
  * @param {string} [opts.publicOrigin]  this server's public origin (enables signed fetches,
  *                                      the instance actor and statement registration)
  * @param {string} [opts.webhook]       URL told about moves verified through /amb/notify-move
+ *
+ * Load protection (defaults suit a small or medium server; see docs/PROTOCOL.md):
+ * @param {boolean} [opts.cache=true]          cache verdicts, resolved logs and recent pulls
+ * @param {number}  [opts.verdictTtlMs=0]      reuse a valid verdict this long (0: never; a valid verdict is
+ *                                             always confirmed with a fresh pull from every peer, so a
+ *                                             recovery anywhere is seen before followers are moved)
+ * @param {number}  [opts.negativeTtlMs=10000] reuse a refusal this long, while no new operations arrive
+ * @param {number}  [opts.pullFreshMs=5000]    skip re-pulling a DID's log from the same peer within this time
+ * @param {number}  [opts.gossipFanout=2]      a server that relays operations it got from a peer forwards
+ *                                             them to this many random peers (Infinity = all). The server
+ *                                             that first receives them from a client pushes to all peers.
+ * @param {object|false} [opts.rateLimit]      per client IP for POST endpoints: { perSecond, burst }
+ * @param {object}  [opts.maxVerifications]    { max, queue } concurrent move checks; beyond that: 503
+ * @param {object|false} [opts.verificationRate] server-wide budget of uncached checks { perSecond, burst };
+ *                                             beyond it: 503, so no flood can use more than this much CPU
  */
-function createSidecar({ dataDir, peers = [], allowInsecure = false, timeoutMs = 3000, publicOrigin = null, webhook = null, verifyLocalAccount = null }) {
-  const store = new Store(dataDir);
+function createSidecar({
+  dataDir, peers = [], allowInsecure = false, timeoutMs = 3000, publicOrigin = null, webhook = null, verifyLocalAccount = null,
+  cache = true, verdictTtlMs = 0, negativeTtlMs = 10000, pullFreshMs = 5000, gossipFanout = 2,
+  rateLimit = { perSecond: 10, burst: 50 }, maxVerifications = { max: 8, queue: 64 },
+  verificationRate = { perSecond: 50, burst: 100 }
+}) {
+  const store = new Store(dataDir, { skipKnown: cache });
+  const budget = verificationRate ? new RateLimiter(verificationRate) : null;
+  const limiter = rateLimit ? new RateLimiter(rateLimit) : null;
+  const verifySlots = new Limiter(maxVerifications);
+  const verdicts = new TtlCache({ max: 20000 });
+  const resolvedCache = new TtlCache({ max: 20000 });
+  const lastPull = new TtlCache({ max: 50000 });
+  const versions = new Map(); // did -> number of times new operations arrived
+  const flight = singleFlight();
+  const counters = { verifications: 0, verdictCacheHits: 0, pullsSkipped: 0, pulls: 0, busy: 0, rateLimited: 0, pushes: 0 };
+  const version = did => versions.get(did) || 0;
+
+  async function addOps(did, ops) {
+    const added = await store.addOps(did, ops);
+    if (added.length) versions.set(did, version(did) + 1);
+    return added;
+  }
+  function resolved(did) {
+    const key = `${did} ${version(did)}`;
+    let r = cache ? resolvedCache.get(key) : undefined;
+    if (!r) { r = resolveLog(did, store.getOps(did)); if (cache) resolvedCache.set(key, r, 600000); }
+    return r;
+  }
   const instance = publicOrigin ? createInstanceActor({ dataDir, publicOrigin }) : null;
   const router = express.Router();
   router.use(express.json({ limit: MAX_BODY, type: ['application/json', 'application/activity+json'] }));
@@ -74,27 +117,48 @@ function createSidecar({ dataDir, peers = [], allowInsecure = false, timeoutMs =
   const logUrl = (origin, did) => `${origin}/amb/did/${encodeURIComponent(did)}/log`;
 
   // Pull a DID's operations from peers and from the given actors' own servers.
-  async function pullLog(did, actorUrls = []) {
+  // With caching on, a peer already asked about this DID in the last
+  // pullFreshMs is skipped, except the origins in `always` (the server
+  // announcing a move holds the newest operation, so it is always asked).
+  async function pullLog(did, actorUrls = [], always = [], { force = false } = {}) {
     const origins = new Set(peers);
+    const must = new Set();
     for (const a of actorUrls) { try { origins.add(new URL(a).origin); } catch { /* ignore */ } }
+    for (const a of always) { try { const o = new URL(a).origin; origins.add(o); must.add(o); } catch { /* ignore */ } }
     let added = 0;
-    await Promise.all([...origins].map(async origin => {
-      try {
-        const ops = await fetchJson(logUrl(origin, did));
-        if (Array.isArray(ops)) added += (await store.addOps(did, ops)).length;
-      } catch { /* unreachable or misbehaving peer: skip */ }
+    await Promise.all([...origins].map(origin => {
+      const key = `${origin} ${did}`;
+      if (cache && !force && !must.has(origin) && lastPull.get(key)) { counters.pullsSkipped++; return null; }
+      const once = cache ? fn => flight(`pull ${key}`, fn) : fn => fn();
+      return once(async () => {
+        counters.pulls++;
+        if (cache) lastPull.set(key, true, pullFreshMs);
+        try {
+          const ops = await fetchJson(logUrl(origin, did));
+          if (Array.isArray(ops)) added += (await addOps(did, ops)).length;
+        } catch { /* unreachable or misbehaving peer: skip */ }
+      });
     }));
     return added;
   }
 
   // Push newly accepted operations to peers. Peers only re-push what is new
-  // to them, so gossip stops once everyone has the operations.
-  function pushOps(did, ops) {
-    return Promise.all(peers.map(async origin => {
+  // to them, so gossip stops once everyone has the operations. Operations
+  // that came from a client go to every peer; operations relayed from a peer
+  // go on to `gossipFanout` random peers (not back to the sender). This keeps
+  // messages per update near peers + N x fanout instead of N x peers. Gossip
+  // only speeds things up: every check also pulls from peers itself.
+  function pushOps(did, ops, { relayed = false, sender = null } = {}) {
+    let targets = peers.filter(o => o !== sender);
+    if (relayed && targets.length > gossipFanout) {
+      targets = targets.map(o => [Math.random(), o]).sort((a, b) => a[0] - b[0]).slice(0, gossipFanout).map(x => x[1]);
+    }
+    counters.pushes += targets.length;
+    return Promise.all(targets.map(async origin => {
       try {
         await fetch(`${origin}/amb/did/${encodeURIComponent(did)}/ops`, {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: { 'Content-Type': 'application/json', 'X-AMB-Gossip': publicOrigin || selfOrigin() || '1' },
           body: JSON.stringify({ ops }),
           signal: AbortSignal.timeout(timeoutMs)
         });
@@ -111,8 +175,54 @@ function createSidecar({ dataDir, peers = [], allowInsecure = false, timeoutMs =
     return { doc, dids };
   }
 
+  let selfOriginValue = null;
+  const selfOrigin = () => selfOriginValue;
+
+  // Cached front of verifyUncached: identical checks share one run, and a
+  // verdict is reused until its TTL ends or new operations for the DID arrive.
+  // Refusals that new operations could turn into a valid move.
+  const FLIPPABLE = /^(not_current_actor|new_actor_not_bound|new_actor_unreachable|old_actor_never_observed)/;
+
   async function verify({ did, from, to }) {
-    await pullLog(did, [from, to]);
+    const key = JSON.stringify([did, from, to]);
+    if (cache) {
+      const hit = verdicts.get(key);
+      if (hit && hit.version === version(did) && FLIPPABLE.test(hit.result.reason || '')) {
+        // Ask the announcing server once a second at most whether it has news.
+        const rk = `refresh ${key}`;
+        if (!lastPull.get(rk)) { lastPull.set(rk, true, 1000); await flight(rk, () => pullLog(did, [], [to])); }
+      }
+      if (hit && hit.version === version(did)) { counters.verdictCacheHits++; return { ...hit.result, cached: true }; }
+    }
+    const once = cache ? fn => flight(`verify ${key}`, fn) : fn => fn();
+    return once(async () => {
+      let result;
+      if (budget && budget.take('all')) { counters.busy++; return { valid: false, reason: 'busy', retryable: true, did, from, to }; }
+      try {
+        result = await verifySlots.run(() => verifyUncached({ did, from, to }));
+      } catch (e) {
+        if (e.code !== 'busy') throw e;
+        counters.busy++;
+        return { valid: false, reason: 'busy', retryable: true, did, from, to };
+      }
+      if (cache) verdicts.set(key, { version: version(did), result }, result.valid ? verdictTtlMs : negativeTtlMs);
+      return result;
+    });
+  }
+
+  async function verifyUncached({ did, from, to }) {
+    counters.verifications++;
+    await pullLog(did, [from], [to]);
+    const first = await decide({ did, from, to });
+    if (!first.valid || !cache) return first;
+    // About to say yes: make sure no peer holds a newer operation (e.g. a
+    // recovery) that a recent, skipped pull would have missed.
+    const v = version(did);
+    await pullLog(did, [from], [to], { force: true });
+    return version(did) === v ? first : decide({ did, from, to });
+  }
+
+  async function decide({ did, from, to }) {
 
     // Old actor: prefer what we cached while it was online. Try a live fetch
     // only if we never saw it (then it must be online right now).
@@ -128,10 +238,11 @@ function createSidecar({ dataDir, peers = [], allowInsecure = false, timeoutMs =
     if (toDocs.length === 0) return { valid: false, reason: 'new_actor_unreachable' };
 
     const ops = store.getOps(did);
+    const res = resolved(did);
     let last;
     for (const fromActorDoc of fromDocs) {
       for (const toActorDoc of toDocs) {
-        last = verifyMove({ did, ops, from, to, fromActorDoc, toActorDoc });
+        last = verifyMove({ did, ops, from, to, fromActorDoc, toActorDoc, resolved: res });
         if (last.valid) break;
       }
       if (last.valid) break;
@@ -147,7 +258,23 @@ function createSidecar({ dataDir, peers = [], allowInsecure = false, timeoutMs =
     };
   }
 
+  // Per client IP for the endpoints that make this server do work.
+  function limited(req, res, next) {
+    if (!limiter) return next();
+    const wait = limiter.take(req.ip || (req.socket && req.socket.remoteAddress) || 'unknown');
+    if (!wait) return next();
+    counters.rateLimited++;
+    res.set('Retry-After', String(wait)).status(429).json({ error: 'rate_limited', retryAfter: wait });
+  }
+
+  router.use((req, res, next) => {
+    if (!selfOriginValue && req.headers.host) selfOriginValue = `${req.protocol}://${req.headers.host}`;
+    next();
+  });
+
   router.get('/', (req, res) => res.json({ software: 'amb-sidecar', version: VERSION, peers }));
+
+  router.get('/stats', (req, res) => res.json(counters));
 
   router.get('/did/:did/log', (req, res) => res.json(store.getOps(req.params.did)));
 
@@ -157,12 +284,13 @@ function createSidecar({ dataDir, peers = [], allowInsecure = false, timeoutMs =
     res.json(resolveLog(req.params.did, ops));
   });
 
-  router.post('/did/:did/ops', async (req, res) => {
+  router.post('/did/:did/ops', limited, async (req, res) => {
     const ops = Array.isArray(req.body && req.body.ops) ? req.body.ops : null;
     if (!ops) return res.status(400).json({ error: 'body must be { ops: [...] }' });
     try {
-      const added = await store.addOps(req.params.did, ops);
-      if (added.length) pushOps(req.params.did, added);
+      const added = await addOps(req.params.did, ops);
+      const sender = req.get('X-AMB-Gossip');
+      if (added.length) pushOps(req.params.did, added, { relayed: !!sender, sender });
       res.json({ added: added.length, ignored: ops.length - added.length }); // ignored = invalid or already stored
     } catch (e) {
       res.status(400).json({ error: e.message });
@@ -176,7 +304,7 @@ function createSidecar({ dataDir, peers = [], allowInsecure = false, timeoutMs =
     res.json({ id: req.query.id, snapshots: snaps.length, dids });
   });
 
-  router.post('/actors/observe', async (req, res) => {
+  router.post('/actors/observe', limited, async (req, res) => {
     const id = req.body && req.body.id;
     if (typeof id !== 'string') return res.status(400).json({ error: 'id required' });
     try {
@@ -187,11 +315,13 @@ function createSidecar({ dataDir, peers = [], allowInsecure = false, timeoutMs =
     }
   });
 
-  router.post('/verify-move', async (req, res) => {
+  router.post('/verify-move', limited, async (req, res) => {
     const { did, from, to } = req.body || {};
     if (![did, from, to].every(x => typeof x === 'string')) return res.status(400).json({ error: 'did, from, to required' });
     try {
-      res.json(await verify({ did, from, to }));
+      const result = await verify({ did, from, to });
+      if (result.reason === 'busy') return res.set('Retry-After', '5').status(503).json(result);
+      res.json(result);
     } catch (e) {
       res.status(500).json({ valid: false, reason: 'internal', error: e.message });
     }
@@ -211,7 +341,7 @@ function createSidecar({ dataDir, peers = [], allowInsecure = false, timeoutMs =
    *   - otherwise: the DID must appear in a profile field or the bio of the
    *     actor document as served publicly
    */
-  router.post('/actors/statements', async (req, res) => {
+  router.post('/actors/statements', limited, async (req, res) => {
     const stmt = req.body && req.body.statement;
     const accessToken = req.body && req.body.accessToken;
     if (!publicOrigin) return res.status(501).json({ error: 'publicOrigin not configured' });
@@ -221,9 +351,9 @@ function createSidecar({ dataDir, peers = [], allowInsecure = false, timeoutMs =
     if (!stmt.alsoKnownAs.startsWith(publicOrigin + '/')) return res.status(400).json({ error: 'not a local actor' });
     const did = stmt.subject;
     await pullLog(did, []);
-    const resolved = resolveLog(did, store.getOps(did));
-    if (resolved.status !== 'ok') return res.status(400).json({ error: `identity ${resolved.status}; submit its operations first`, issues: resolved.issues });
-    const v = verifyIdentityStatement(stmt, { did, actor: stmt.alsoKnownAs, resolved });
+    const resolvedState = resolved(did);
+    if (resolvedState.status !== 'ok') return res.status(400).json({ error: `identity ${resolvedState.status}; submit its operations first`, issues: resolvedState.issues });
+    const v = verifyIdentityStatement(stmt, { did, actor: stmt.alsoKnownAs, resolved: resolvedState });
     if (!v.valid) return res.status(400).json({ error: v.reason });
 
     let controlled = false;
@@ -247,7 +377,7 @@ function createSidecar({ dataDir, peers = [], allowInsecure = false, timeoutMs =
    * because an unmodified server will only act on a Move signed by the old
    * server.
    */
-  router.post('/notify-move', async (req, res) => {
+  router.post('/notify-move', limited, async (req, res) => {
     const { did, from, to } = req.body || {};
     if (![did, from, to].every(x => typeof x === 'string')) return res.status(400).json({ error: 'did, from, to required' });
     const result = await verify({ did, from, to });
@@ -267,7 +397,7 @@ function createSidecar({ dataDir, peers = [], allowInsecure = false, timeoutMs =
     res.json(result);
   });
 
-  return { router, store, pullLog, pushOps, observeActor, verify, instance, fetchJson };
+  return { router, store, pullLog, pushOps, observeActor, verify, instance, fetchJson, counters, addOps };
 }
 
 // True if the account's own profile (bio or a profile field) contains the DID.

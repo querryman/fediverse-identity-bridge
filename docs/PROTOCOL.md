@@ -150,11 +150,43 @@ sudo docker compose -f interop/docker-compose.yml run --rm --name amb-runner run
 | S5: a legitimate move alice@a → alice@b is applied by unmodified GTS | pass |
 | S6: a.test stopped; `notify-move` verifies and the webhook fires | pass (no automatic re-follow, see above) |
 
+## Load protection
+
+A server should not be easy to overload, by accident or on purpose. None of this changes what counts as a valid move. It only changes how often work is done. Defaults are in `sidecar/router.js` and `proxy/amb-proxy.js`, and all of them are options.
+
+### Caching
+
+- **Refusals.** A refusal is reused for 10 s, or until new operations for that DID arrive, whichever comes first. If a refusal is one that a new operation could turn into a yes (for example the move op hasn't arrived yet), the server still asks the server announcing the move, at most once a second.
+- **Never a stale yes.** A valid verdict is not reused by default. Before answering yes, the server always re-pulls the log from every peer, so a recovery published anywhere is seen before followers are moved.
+- **Repeated work.** Identical checks that arrive at the same time share one run. Resolved logs are cached per log version. A peer already asked about a DID in the last 5 s is skipped, except the server announcing the move. Operations already stored are not signature-checked again.
+
+### Limits
+
+| Limit | Default | When exceeded |
+| --- | --- | --- |
+| Moves per sending server (keyId host, else client IP) | 2/s, burst 20 | 429 with Retry-After |
+| Moves per old account, whoever sends them | 0.5/s, burst 10 | 429 with Retry-After |
+| POSTs to `/amb/*` per client IP | 10/s, burst 50 | 429 |
+| Uncached checks, server-wide | 50/s, burst 100 | 503 with Retry-After |
+| Checks running at once | 8, queue 64 | 503 with Retry-After |
+
+ActivityPub servers retry deliveries refused with 429 or 503. A genuine Move that arrives during an attack is delivered later.
+
+**Trade-off.** While someone floods forged Moves for one account, that account's genuine Move is delayed until the flood stops or the retry succeeds. Other accounts are not affected.
+
+**Behind a TLS terminator.** The proxy trusts `X-Forwarded-For` only from loopback and private networks (`trustProxy` option).
+
+### Gossip
+
+A server that receives new operations from a client (the user or their new server) pushes them to all its peers. A server that receives them from a peer forwards them to 2 random peers (`gossipFanout`), never back to the sender.
+
+This turns O(N²) messages per update into about `peers + 2N`. Gossip only makes things faster. Correctness never depends on it, because every check pulls from peers itself.
+
 ## Not done yet (later phases)
 
 - **Phase 3 follow-up:** an optional adapter that re-follows on the webhook when the old server is offline.
 - **Phase 4:** done, see `docs/EVALUATION.md`.
 - **Known gaps:**
-  - No rate limiting on `/ops`.
+  - The proxy does not check HTTP signatures itself (the server does, after it), so the sender used for rate limits is not authenticated. The per-account and server-wide limits cover senders that rotate names.
   - DNS-rebinding protection for fetches.
   - Signed HTTP requests between sidecars. Not needed for integrity, since every operation is self-signed.
